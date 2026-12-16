@@ -99,8 +99,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-Details — what is signed, team roles, privacy policy and how to verify a download — in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+The installers are **not code-signed yet**: Windows SmartScreen shows a warning (click **More info → Run anyway**) and
+macOS asks for confirmation. Verify downloads with the `SHA256SUMS` file published with each release. Status, roles,
+privacy policy and verification steps: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## License
 
