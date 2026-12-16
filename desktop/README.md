@@ -45,15 +45,18 @@ firewall rule, listed in the plan and removed on uninstall.
 
 ## Code signing
 
-Unsigned Windows apps trigger SmartScreen ("Windows protected your PC") and macOS asks for confirmation on first
-launch. Signing is wired in CI and turns on automatically when these repository secrets exist:
+The Windows installer is signed by the **SignPath Foundation** (free code signing for open-source projects), from the
+release workflow, after manual approval of each release — see [CODE_SIGNING_POLICY.md](../CODE_SIGNING_POLICY.md).
 
-| Secret                         | Content                                         |
-| ------------------------------ | ----------------------------------------------- |
-| `WINDOWS_CERTIFICATE`          | Base64 of the code-signing certificate (`.pfx`) |
-| `WINDOWS_CERTIFICATE_PASSWORD` | Its password                                    |
+Setup, once the project is accepted by SignPath Foundation:
 
-Options: an OV code-signing certificate (e.g. Certum's open-source developer certificate, Sectigo, DigiCert) or
-Azure Artifact Signing. SmartScreen reputation then builds up as the signed installer gets downloaded.
+| GitHub setting                          | Value                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------- |
+| Secret `SIGNPATH_API_TOKEN`             | API token of a SignPath user with _submitter_ rights on the signing policy |
+| Variable `SIGNPATH_ORGANIZATION_ID`     | SignPath organization ID                                                   |
+| Variable `SIGNPATH_PROJECT_SLUG`        | e.g. `jalon`                                                               |
+| Variable `SIGNPATH_SIGNING_POLICY_SLUG` | e.g. `release-signing`                                                     |
+
+Until the secret exists, the workflow publishes the installer unsigned (SmartScreen then shows a warning).
 
 The window icon and installer icons are generated from `renderer/logo.svg` with `node desktop/scripts/make-icons.mjs`.

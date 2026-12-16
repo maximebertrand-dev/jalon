@@ -97,6 +97,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 - [Vigie integration](docs/integrations/vigie.md) · [REST API](docs/api.md) · [Configuration](docs/configuration.md)
 - Deployment: [Docker](docs/deployment/docker.md) · [Podman](docs/deployment/podman.md) · [Kubernetes](docs/deployment/kubernetes.md)
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Details — what is signed, team roles, privacy policy and how to verify a download — in [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
 ## License
 
 [AGPL-3.0](LICENSE)
