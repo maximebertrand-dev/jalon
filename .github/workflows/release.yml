@@ -189,15 +189,12 @@ jobs:
       VERSION: ${{ needs.release-please.outputs.version }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
       - name: Export images for air-gapped installs
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          for arch in amd64 arm64; do
-            docker pull --platform "linux/$arch" "$IMAGE:$VERSION"
-            docker save "$IMAGE:$VERSION" | gzip -9 > "jalon-image-$VERSION-$arch.tar.gz"
-            docker rmi "$IMAGE:$VERSION"
-          done
+          .github/scripts/export-offline-images.sh "$IMAGE" "$VERSION"
           gh release upload "v$VERSION" jalon-image-*.tar.gz --clobber -R "${{ github.repository }}"
 
   checksums:
