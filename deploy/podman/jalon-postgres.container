@@ -1,0 +1,19 @@
+[Unit]
+Description=Jalon PostgreSQL
+
+[Container]
+ContainerName=jalon-postgres
+Image=docker.io/library/postgres:17-alpine
+Network=jalon.network
+Volume=jalon-pgdata.volume:/var/lib/postgresql/data
+EnvironmentFile=%h/.config/jalon/jalon.env
+Environment=POSTGRES_USER=jalon POSTGRES_DB=jalon
+HealthCmd=pg_isready -U jalon -d jalon
+HealthInterval=5s
+Notify=healthy
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

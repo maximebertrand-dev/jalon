@@ -1,0 +1,25 @@
+[Unit]
+Description=Jalon web (UI & API)
+Requires=jalon-migrate.service
+After=jalon-migrate.service
+
+[Container]
+ContainerName=jalon-web
+Image=ghcr.io/maximebertrand-dev/jalon:latest
+Network=jalon.network
+EnvironmentFile=%h/.config/jalon/jalon.env
+Exec=web
+PublishPort=3000:3000
+HealthCmd=wget -qO- http://127.0.0.1:3000/api/health
+HealthInterval=30s
+ReadOnly=true
+Tmpfs=/tmp
+NoNewPrivileges=true
+DropCapability=ALL
+AutoUpdate=registry
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
