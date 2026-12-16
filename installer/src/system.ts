@@ -15,21 +15,38 @@ export type RunResult = { code: number; stdout: string; stderr: string };
 export function run(
   cmd: string,
   args: string[],
-  opts: { cwd?: string; input?: string; timeoutMs?: number } = {},
+  opts: {
+    cwd?: string;
+    input?: string;
+    timeoutMs?: number;
+    env?: Record<string, string>;
+    onOutput?: (chunk: string) => void;
+  } = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
     let child;
     try {
-      child = spawn(cmd, args, { cwd: opts.cwd, windowsHide: true, shell: false });
+      child = spawn(cmd, args, {
+        cwd: opts.cwd,
+        windowsHide: true,
+        shell: false,
+        env: opts.env ? { ...process.env, ...opts.env } : process.env,
+      });
     } catch (err) {
       resolve({ code: 127, stdout: "", stderr: String(err) });
       return;
     }
     const timer = opts.timeoutMs ? setTimeout(() => child.kill(), opts.timeoutMs) : null;
-    child.stdout?.on("data", (d) => (stdout += d));
-    child.stderr?.on("data", (d) => (stderr += d));
+    child.stdout?.on("data", (d) => {
+      stdout += d;
+      opts.onOutput?.(String(d));
+    });
+    child.stderr?.on("data", (d) => {
+      stderr += d;
+      opts.onOutput?.(String(d));
+    });
     child.on("error", (err) => {
       if (timer) clearTimeout(timer);
       resolve({ code: 127, stdout, stderr: stderr + String(err) });

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import * as core from "./core";
+import { journalFile, onLog } from "./journal";
 
 // One window only: launching the app again focuses the existing one.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -46,24 +47,34 @@ app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());
 
 const progress = (event: Parameters<core.Progress>[0]) => win?.webContents.send("progress", event);
+// Every command and its output is streamed to the UI (and written to the journal file).
+onLog((line) => win?.webContents.send("log", line));
 
 ipcMain.handle("env", () => core.environment());
-ipcMain.handle("startEngine", () => core.startEngine());
-ipcMain.handle("installEngine", (_e, kind: "docker" | "podman") => core.installEngine(kind));
+ipcMain.handle("plan", (_e, options: core.InstallOptions) => core.plan(options));
 ipcMain.handle("portFree", (_e, port: number) => core.portFree(port));
 ipcMain.handle("status", (_e, dir: string) => core.status(dir));
 ipcMain.handle("install", (_e, options: core.InstallOptions) => core.install(options, progress));
-ipcMain.handle("login", (_e, runtime: "docker" | "podman", user: string, token: string) =>
-  core.registryLogin(runtime, user, token),
-);
+ipcMain.handle("login", (_e, engine: core.EngineKind, user: string, token: string) => core.registryLogin(engine, user, token));
 ipcMain.handle("lifecycle", (_e, dir: string, action: "start" | "stop" | "restart" | "update" | "uninstall", options) =>
   core.lifecycle(dir, action, options, progress),
 );
+ipcMain.handle("backup", (_e, dir: string) => core.backup(dir));
 ipcMain.handle("logs", (_e, dir: string) => core.logs(dir));
+ipcMain.handle("journal", () => core.readJournal());
+ipcMain.handle("openJournal", () => shell.openPath(journalFile()));
 ipcMain.handle("open", (_e, url: string) => (/^https?:\/\//.test(url) ? shell.openExternal(url) : undefined));
 ipcMain.handle("openFolder", (_e, dir: string) => shell.openPath(dir));
 ipcMain.handle("pickFolder", async (_e, current: string) => {
   const r = await dialog.showOpenDialog(win!, { defaultPath: current, properties: ["openDirectory", "createDirectory"] });
+  return r.canceled ? null : r.filePaths[0];
+});
+ipcMain.handle("pickImageFile", async () => {
+  const r = await dialog.showOpenDialog(win!, {
+    title: "Jalon image archive (offline install)",
+    filters: [{ name: "Image archive", extensions: ["tar", "gz", "tgz"] }],
+    properties: ["openFile"],
+  });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle("version", () => app.getVersion());

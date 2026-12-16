@@ -92,6 +92,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
+- [Sovereignty](docs/sovereignty.md) · [SecNumCloud readiness](docs/compliance/secnumcloud.md)
 - [Product brief](docs/product.md) · [Architecture](docs/architecture.md) · [ADRs](docs/adr)
 - [Vigie integration](docs/integrations/vigie.md) · [REST API](docs/api.md) · [Configuration](docs/configuration.md)
 - Deployment: [Docker](docs/deployment/docker.md) · [Podman](docs/deployment/podman.md) · [Kubernetes](docs/deployment/kubernetes.md)
