@@ -5,7 +5,7 @@ const view = document.getElementById("view");
 const state = {
   env: null,
   dir: "",
-  runtime: null,
+  engine: null,
   port: 3000,
   edition: "selfhosted",
   address: "local",
@@ -13,7 +13,12 @@ const state = {
   demo: true,
   image: "ghcr.io/maximebertrand-dev/jalon",
   tag: "latest",
+  imageFile: null,
+  mirror: "",
+  resetData: false,
+  plan: [],
   tasks: {},
+  log: [],
   resultUrl: "",
 };
 
@@ -32,11 +37,11 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+const ORDER = ["welcome", "engine", "settings", "plan", "installing", "done"];
 function render(step, ...content) {
   document.querySelectorAll("#steps li").forEach((li) => {
-    const order = ["welcome", "engine", "settings", "installing", "done"];
-    const i = order.indexOf(li.dataset.step);
-    const current = order.indexOf(step);
+    const i = ORDER.indexOf(li.dataset.step);
+    const current = ORDER.indexOf(step);
     li.classList.toggle("active", i === current);
     li.classList.toggle("done", current > i);
   });
@@ -46,12 +51,60 @@ function render(step, ...content) {
   view.style.animation = "";
 }
 
+const isWin = () => state.env.platform === "win32";
 const url = () =>
   state.address === "custom"
     ? state.customUrl
     : state.address === "lan" && state.env.lan
       ? `http://${state.env.lan}:${state.port}`
       : `http://localhost:${state.port}`;
+const options = () => ({
+  dir: state.dir,
+  engine: state.engine,
+  port: state.port,
+  url: url(),
+  lan: state.address === "lan",
+  edition: state.edition,
+  demo: state.demo,
+  image: state.image,
+  tag: state.tag,
+  imageFile: state.imageFile,
+  mirror: state.mirror,
+  resetData: state.resetData,
+});
+
+const ENGINE_LABEL = { "jalon-wsl": "Jalon engine (WSL 2)", docker: "Docker", podman: "Podman" };
+
+// --- Live journal ----------------------------------------------------------------
+let logBox = null;
+jalon.onLog((line) => {
+  state.log.push(line);
+  if (state.log.length > 2000) state.log.shift();
+  if (logBox && logBox.isConnected) {
+    logBox.append(logLine(line));
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+});
+function logLine(l) {
+  const prefix = { action: "▶ ", command: "$ ", output: "  ", info: "ℹ ", error: "✖ " }[l.kind] ?? "";
+  return h("div", { class: `log-${l.kind}` }, `${l.at.slice(11, 19)} ${prefix}${l.text}`);
+}
+function journalPanel() {
+  logBox = h("pre", { class: "logs live", "aria-label": "Installation journal" }, state.log.map(logLine));
+  setTimeout(() => (logBox.scrollTop = logBox.scrollHeight));
+  return h(
+    "div",
+    { class: "grid", style: "margin-top:16px" },
+    h(
+      "div",
+      { class: "row" },
+      h("b", { class: "small" }, "What is happening on your computer"),
+      h("div", { class: "spacer" }),
+      h("button", { class: "link small", onClick: () => jalon.openJournal() }, "Open the full journal"),
+    ),
+    logBox,
+  );
+}
 
 // --- Screens -------------------------------------------------------------------
 
@@ -63,120 +116,121 @@ function welcome() {
       { class: "hero" },
       h("img", { src: "logo.svg", alt: "" }),
       h("h1", {}, "Install Jalon"),
-      h(
-        "p",
-        { class: "lead" },
-        "Project management & ticketing for your team, running on this computer. This assistant sets everything up in about two minutes.",
-      ),
+      h("p", { class: "lead" }, "Project management & ticketing for your team, running on this computer."),
     ),
     h(
       "div",
       { class: "card grid" },
-      h("div", { class: "row" }, "✔ ", h("span", {}, "Your data stays on this machine")),
-      h("div", { class: "row" }, "✔ ", h("span", {}, "Start, stop, update or remove it any time from this app")),
-      h("div", { class: "row" }, "✔ ", h("span", {}, "Works with Docker Desktop or Podman")),
+      h("div", { class: "row" }, "✔ ", h("span", {}, "You see and approve every change before it happens")),
+      h("div", { class: "row" }, "✔ ", h("span", {}, "Open-source components only, no account, no telemetry")),
+      h("div", { class: "row" }, "✔ ", h("span", {}, "Your data stays on this machine; one click removes everything")),
     ),
     h(
       "div",
       { class: "row end", style: "margin-top:24px" },
-      h("button", { class: "primary", onClick: checkEngine }, "Get started →"),
+      h("button", { class: "primary", onClick: engineScreen }, "Get started →"),
     ),
   );
 }
 
-async function checkEngine() {
-  render("engine", h("h1", {}, "Checking your computer…"), h("p", { class: "lead" }, "Looking for Docker or Podman."));
-  state.env = await jalon.env();
-  if (state.env.ready) {
-    state.runtime = state.env.ready;
-    state.port = state.env.suggestedPort;
-    state.dir = state.env.defaultDir;
-    return settings();
-  }
-  engineScreen();
-}
-
-function engineScreen(message) {
-  const { docker, podman } = state.env;
-  const stopped = [docker, podman].find((r) => r.cli && !r.daemon);
-  const isWin = state.env.platform === "win32";
-  const busy = (btn, label) => {
-    btn.disabled = true;
-    btn.textContent = label;
-  };
+async function engineScreen() {
   render(
     "engine",
-    h("h1", {}, "A container engine is needed"),
-    h(
-      "p",
-      { class: "lead" },
-      "Jalon runs in containers, isolated from the rest of your system. Install or start one of these, then continue.",
-    ),
-    message && h("div", { class: "banner error", style: "margin-bottom:16px" }, message),
-    stopped
-      ? h(
-          "div",
-          { class: "card grid" },
-          h("b", {}, `${stopped.runtime === "docker" ? "Docker Desktop" : "Podman"} is installed but not running.`),
-          h(
-            "div",
-            { class: "row" },
-            stopped.runtime === "docker"
-              ? h(
-                  "button",
-                  {
-                    class: "primary",
-                    onClick: async (e) => {
-                      busy(e.target, "Starting Docker… (up to a minute)");
-                      const r = await jalon.startEngine();
-                      if (r.ok) checkEngine();
-                      else engineScreen(r.error);
-                    },
-                  },
-                  "Start Docker Desktop",
-                )
-              : h("span", { class: "muted" }, "Open Podman Desktop and start the Podman machine."),
-            h("button", { onClick: checkEngine }, "Check again"),
-          ),
-        )
-      : h(
-          "div",
-          { class: "engines" },
-          [
-            ["docker", "Docker Desktop", "The most common choice. Free for personal use and small businesses."],
-            ["podman", "Podman Desktop", "Free and open source, runs without a background service."],
-          ].map(([kind, name, text]) =>
-            h(
-              "div",
-              { class: "card engine" },
-              h("b", {}, name),
-              h("span", { class: "muted small" }, text),
-              h(
-                "button",
-                {
-                  class: kind === "docker" ? "primary" : "",
-                  onClick: async (e) => {
-                    busy(e.target, "Installing… follow the system prompts");
-                    const r = await jalon.installEngine(kind);
-                    engineScreen(
-                      r.ok
-                        ? `${name} is installed. Launch it once (Windows may ask to restart for WSL), then click “Check again”.`
-                        : r.error,
-                    );
-                  },
-                },
-                isWin ? `Install ${name}` : `Install ${name}`,
-              ),
-            ),
-          ),
+    h("h1", {}, "Checking your computer…"),
+    h("p", { class: "lead" }, "Looking for WSL, Docker and Podman. Nothing is changed at this step."),
+  );
+  state.env = await jalon.env();
+  state.mirror ||= state.env.mirror;
+  const env = state.env;
+  const choices = [];
+  if (isWin()) {
+    choices.push({
+      kind: "jalon-wsl",
+      title: "Jalon engine",
+      badge: "Recommended",
+      text: env.wsl.distro
+        ? "Already installed on this computer."
+        : `A small Linux environment dedicated to Jalon (Alpine Linux + open-source Docker Engine) inside Windows' built-in WSL 2. Isolated from your other tools and removed completely on uninstall.${env.wsl.available ? "" : " WSL will be turned on (administrator approval, possibly a restart)."}`,
+    });
+  }
+  if (env.docker.cli)
+    choices.push({
+      kind: "docker",
+      title: "My Docker",
+      text: env.usable.docker ? "Docker is installed and running." : "Docker is installed (it will be started).",
+    });
+  if (env.podman.cli)
+    choices.push({
+      kind: "podman",
+      title: "My Podman",
+      text: env.usable.podman ? "Podman is installed and running." : "Podman is installed but not running.",
+    });
+  state.engine ||= env.recommended ?? choices[0]?.kind ?? null;
+
+  if (choices.length === 0) {
+    return render(
+      "engine",
+      h("h1", {}, "A container engine is needed"),
+      h("p", { class: "lead" }, "Jalon runs in containers. Install one of these open-source engines, then check again:"),
+      h(
+        "div",
+        { class: "card grid" },
+        h(
+          "button",
+          { class: "link", onClick: () => jalon.open("https://podman-desktop.io/downloads") },
+          "Podman Desktop (open source) →",
         ),
-    h("div", { class: "row end", style: "margin-top:24px" }, h("button", { onClick: checkEngine }, "Check again")),
+        h(
+          "button",
+          { class: "link", onClick: () => jalon.open("https://docs.docker.com/engine/install/") },
+          "Docker Engine (open source) →",
+        ),
+      ),
+      h(
+        "div",
+        { class: "row end", style: "margin-top:24px" },
+        h("button", { class: "primary", onClick: engineScreen }, "Check again"),
+      ),
+    );
+  }
+
+  render(
+    "engine",
+    h("h1", {}, "Where should Jalon run?"),
+    h("p", { class: "lead" }, "Choose the container engine. You will see exactly what gets installed before anything happens."),
+    h(
+      "div",
+      { class: "grid" },
+      choices.map((c) =>
+        h(
+          "div",
+          {
+            class: `choice ${state.engine === c.kind ? "selected" : ""}`,
+            role: "radio",
+            tabindex: "0",
+            "aria-checked": String(state.engine === c.kind),
+            onClick: () => {
+              state.engine = c.kind;
+              engineScreen();
+            },
+          },
+          h("b", {}, c.title, c.badge && h("span", { class: "pill" }, c.badge)),
+          h("span", {}, c.text),
+        ),
+      ),
+    ),
+    h(
+      "div",
+      { class: "row end", style: "margin-top:24px" },
+      h("button", { class: "primary", disabled: !state.engine, onClick: () => settings() }, "Continue →"),
+    ),
   );
 }
 
 function settings(error) {
+  const env = state.env;
   const portInput = h("input", { type: "number", min: "1", max: "65535", value: state.port, id: "port" });
-  const portHint = h("small", {}, "Suggested: a free port was picked for you.");
+  const portHint = h("small", {}, "A free port was picked for you.");
   portInput.addEventListener("input", async () => {
     state.port = Number(portInput.value);
     const free = await jalon.portFree(state.port);
@@ -184,7 +238,6 @@ function settings(error) {
     portHint.textContent = free ? "This port is free." : "This port is already used by another program.";
     refreshAddress();
   });
-
   const choice = (group, value, title, text) =>
     h(
       "div",
@@ -201,8 +254,7 @@ function settings(error) {
       h("b", {}, title),
       h("span", {}, text),
     );
-
-  const addressSelect = h("select", { id: "address" });
+  const addressSelect = h("select", { id: "address", "aria-label": "Address" });
   const custom = h("input", {
     type: "text",
     placeholder: "https://projects.example.com",
@@ -212,11 +264,11 @@ function settings(error) {
   function refreshAddress() {
     addressSelect.replaceChildren(
       h("option", { value: "local", selected: state.address === "local" }, `http://localhost:${state.port} — this computer only`),
-      state.env.lan &&
+      env.lan &&
         h(
           "option",
           { value: "lan", selected: state.address === "lan" },
-          `http://${state.env.lan}:${state.port} — people on your network`,
+          `http://${env.lan}:${state.port} — people on your network`,
         ),
       h("option", { value: "custom", selected: state.address === "custom" }, "Custom domain (reverse proxy)…"),
     );
@@ -227,15 +279,22 @@ function settings(error) {
     custom.style.display = state.address === "custom" ? "" : "none";
   });
   custom.addEventListener("input", () => (state.customUrl = custom.value.trim()));
-
   const dirInput = h("input", { type: "text", value: state.dir, readonly: true, style: "flex:1" });
   const demo = h("input", { type: "checkbox", checked: state.demo });
   demo.addEventListener("change", () => (state.demo = demo.checked));
 
+  // Software sources: where every component comes from (sovereignty, air-gapped networks).
+  const image = h("input", { type: "text", value: state.image, style: "flex:1" });
+  image.addEventListener("input", () => (state.image = image.value.trim()));
+  const tag = h("input", { type: "text", value: state.tag, style: "width:110px" });
+  tag.addEventListener("input", () => (state.tag = tag.value.trim()));
+  const mirror = h("input", { type: "text", value: state.mirror });
+  mirror.addEventListener("input", () => (state.mirror = mirror.value.trim()));
+
   render(
     "settings",
     h("h1", {}, "Settings"),
-    h("p", { class: "lead" }, "Defaults work for most people — just click Install."),
+    h("p", { class: "lead" }, "Defaults work for most people."),
     error && h("div", { class: "banner error", style: "margin-bottom:16px" }, error),
     h(
       "div",
@@ -253,7 +312,7 @@ function settings(error) {
         h("label", { class: "field", style: "flex:1" }, "Address", addressSelect, custom),
       ),
       h(
-        "label",
+        "div",
         { class: "field" },
         "Install folder",
         h(
@@ -278,59 +337,159 @@ function settings(error) {
         demo,
         h("span", {}, "Add demo projects and tickets ", h("span", { class: "muted small" }, "(sign in as demo@jalon.dev)")),
       ),
+      h(
+        "details",
+        { class: "card" },
+        h(
+          "summary",
+          {},
+          h("b", {}, "Software sources"),
+          h("span", { class: "muted small" }, " — mirrors, private registry, offline install"),
+        ),
+        h(
+          "div",
+          { class: "grid", style: "margin-top:12px" },
+          h(
+            "div",
+            { class: "field" },
+            "Jalon image",
+            h("small", {}, "Point to your own registry or mirror if needed."),
+            h("div", { class: "row" }, image, tag),
+          ),
+          h(
+            "div",
+            { class: "field" },
+            "Offline install",
+            h("small", {}, "Use an image archive (jalon-image-<version>-amd64.tar.gz from the release) instead of downloading."),
+            h(
+              "div",
+              { class: "row" },
+              h("span", { class: "muted small" }, state.imageFile ?? "None — download from the registry"),
+              h("div", { class: "spacer" }),
+              state.imageFile &&
+                h(
+                  "button",
+                  {
+                    onClick: () => {
+                      state.imageFile = null;
+                      settings();
+                    },
+                  },
+                  "Clear",
+                ),
+              h(
+                "button",
+                {
+                  onClick: async () => {
+                    const f = await jalon.pickImageFile();
+                    if (f) {
+                      state.imageFile = f;
+                      settings();
+                    }
+                  },
+                },
+                "Choose file…",
+              ),
+            ),
+          ),
+          state.engine === "jalon-wsl" &&
+            h(
+              "label",
+              { class: "field" },
+              "Alpine Linux mirror",
+              h("small", {}, "Used for the Jalon engine and its packages."),
+              mirror,
+            ),
+        ),
+      ),
     ),
     h(
       "div",
-      { class: "row", style: "margin-top:28px" },
-      h("span", { class: "muted small" }, `Engine: ${state.runtime}`),
+      { class: "row", style: "margin-top:24px" },
+      h("button", { onClick: engineScreen }, "← Back"),
+      h("span", { class: "muted small" }, `Engine: ${ENGINE_LABEL[state.engine]}`),
       h("div", { class: "spacer" }),
-      h("button", { class: "primary", onClick: () => doInstall(false) }, "Install"),
+      h("button", { class: "primary", onClick: () => planScreen() }, "Review changes →"),
     ),
   );
 }
 
-const TASKS = [
-  ["image", "Download Jalon"],
-  ["files", "Prepare configuration"],
-  ["start", "Start database and application"],
-  ["ready", "Wait for Jalon to be ready"],
-  ["demo", "Add demo data"],
-];
+async function planScreen() {
+  if (state.address === "custom" && !/^https?:\/\/.+/.test(state.customUrl))
+    return settings("Enter a full address starting with http:// or https://");
+  render("plan", h("h1", {}, "Preparing the list of changes…"));
+  state.plan = await jalon.plan(options());
+  const ack = h("input", { type: "checkbox" });
+  const go = h("button", { class: "primary", disabled: true, onClick: () => doInstall() }, "Install");
+  ack.addEventListener("change", () => (go.disabled = !ack.checked));
+  render(
+    "plan",
+    h("h1", {}, "Here is what will happen"),
+    h("p", { class: "lead" }, "Nothing has been changed yet. Each step is also written to a journal you can open at any time."),
+    h(
+      "ol",
+      { class: "plan" },
+      state.plan.map((a) =>
+        h(
+          "li",
+          { class: "card" },
+          h(
+            "div",
+            { class: "row" },
+            h("b", {}, a.title),
+            h("div", { class: "spacer" }),
+            a.admin && h("span", { class: "pill warn" }, "Administrator approval"),
+            a.restart && h("span", { class: "pill warn" }, "May restart"),
+          ),
+          h("span", { class: "muted small" }, a.detail),
+        ),
+      ),
+    ),
+    h("p", { class: "muted small" }, `Journal: ${state.env.journal}`),
+    h("label", { class: "check", style: "margin-top:8px" }, ack, h("span", {}, "I have read the list of changes")),
+    h(
+      "div",
+      { class: "row", style: "margin-top:20px" },
+      h("button", { onClick: () => settings() }, "← Back"),
+      h("div", { class: "spacer" }),
+      go,
+    ),
+  );
+}
 
 function installing() {
-  const list = TASKS.filter(([id]) => id !== "demo" || state.demo).map(([id, label]) => {
-    const t = state.tasks[id] ?? { status: "pending" };
-    return h("li", { class: t.status }, h("span", { class: "icon" }), h("div", {}, label, t.detail && h("small", {}, t.detail)));
+  const list = state.plan.map((a) => {
+    const t = state.tasks[a.id] ?? { status: "pending" };
+    return h(
+      "li",
+      { class: t.status },
+      h("span", { class: "icon" }),
+      h("div", {}, a.title, t.detail && h("small", {}, t.detail)),
+    );
   });
   render(
     "installing",
     h("h1", {}, "Installing Jalon"),
-    h("p", { class: "lead" }, "This usually takes one to two minutes the first time."),
+    h("p", { class: "lead" }, "You can follow every command below."),
     h("div", { class: "card" }, h("ul", { class: "tasks" }, list)),
+    journalPanel(),
   );
 }
 
 jalon.onProgress((e) => {
-  state.tasks[e.step] = e;
+  // "ready" belongs to the "start" step of the plan.
+  if (e.step === "ready" && e.status === "running") return;
+  const id = e.step === "ready" ? "start" : e.step;
+  state.tasks[id] = e;
   if (document.querySelector(".tasks")) installing();
 });
 
-async function doInstall(resetData) {
-  if (state.address === "custom" && !/^https?:\/\/.+/.test(state.customUrl))
-    return settings("Enter a full address starting with http:// or https://");
+async function doInstall() {
   state.tasks = {};
   installing();
-  const r = await jalon.install({
-    dir: state.dir,
-    runtime: state.runtime,
-    port: state.port,
-    url: url(),
-    edition: state.edition,
-    demo: state.demo,
-    image: state.image,
-    tag: state.tag,
-    resetData,
-  });
+  const r = await jalon.install(options());
+  state.resetData = false;
+  if (r.ok && r.restartRequired) return restartScreen();
   if (r.ok) {
     state.resultUrl = r.url;
     return done();
@@ -341,6 +500,19 @@ async function doInstall(resetData) {
   failed(r.error);
 }
 
+function restartScreen() {
+  render(
+    "installing",
+    h("h1", {}, "Restart Windows to continue"),
+    h(
+      "p",
+      { class: "lead" },
+      "WSL 2 was turned on. Windows needs a restart to finish. Open Jalon again afterwards: it will pick up where it left off.",
+    ),
+    journalPanel(),
+  );
+}
+
 function conflict() {
   render(
     "settings",
@@ -348,28 +520,38 @@ function conflict() {
     h(
       "p",
       { class: "lead" },
-      "A Jalon database from an earlier installation exists on this computer, but its configuration file is gone, so it cannot be reused.",
+      "A Jalon database from an earlier installation exists, but its configuration file is gone, so it cannot be reused.",
     ),
     h("div", { class: "banner warn" }, "Starting fresh permanently deletes the old projects and tickets."),
     h(
       "div",
       { class: "row end", style: "margin-top:24px" },
       h("button", { onClick: () => settings() }, "Back"),
-      h("button", { class: "primary", onClick: () => doInstall(true) }, "Delete old data and start fresh"),
+      h(
+        "button",
+        {
+          class: "primary",
+          onClick: () => {
+            state.resetData = true;
+            planScreen();
+          },
+        },
+        "Start fresh (review changes)",
+      ),
     ),
   );
 }
 
 function login(error) {
-  const user = h("input", { type: "text", placeholder: "GitHub username" });
-  const token = h("input", { type: "password", placeholder: "Token with read:packages" });
+  const user = h("input", { type: "text", placeholder: "Registry username" });
+  const token = h("input", { type: "password", placeholder: "Token / password" });
   render(
     "installing",
-    h("h1", {}, "Sign in to download Jalon"),
+    h("h1", {}, "The image registry needs a login"),
     h(
       "p",
       { class: "lead" },
-      "The Jalon image is not public yet. Sign in to GitHub Container Registry with a personal access token (read:packages).",
+      `${state.image} is not public. Sign in, use another registry in “Software sources”, or install from an offline archive.`,
     ),
     error && h("div", { class: "banner error", style: "margin-bottom:16px" }, error),
     h(
@@ -377,14 +559,6 @@ function login(error) {
       { class: "card grid" },
       h("label", { class: "field" }, "Username", user),
       h("label", { class: "field" }, "Token", token),
-      h(
-        "button",
-        {
-          class: "link",
-          onClick: () => jalon.open("https://github.com/settings/tokens/new?scopes=read:packages&description=Jalon"),
-        },
-        "Create a token on GitHub →",
-      ),
     ),
     h(
       "div",
@@ -395,8 +569,8 @@ function login(error) {
         {
           class: "primary",
           onClick: async () => {
-            const r = await jalon.login(state.runtime, user.value.trim(), token.value.trim());
-            if (r.ok) doInstall(false);
+            const r = await jalon.login(state.engine, user.value.trim(), token.value.trim());
+            if (r.ok) doInstall();
             else login(r.error);
           },
         },
@@ -411,11 +585,12 @@ function failed(error) {
     "installing",
     h("h1", {}, "Something went wrong"),
     h("div", { class: "banner error" }, error),
+    journalPanel(),
     h(
       "div",
       { class: "row end", style: "margin-top:24px" },
       h("button", { onClick: () => settings() }, "Change settings"),
-      h("button", { class: "primary", onClick: () => doInstall(false) }, "Try again"),
+      h("button", { class: "primary", onClick: () => doInstall() }, "Try again"),
     ),
   );
 }
@@ -439,20 +614,27 @@ function done() {
       { class: "row", style: "justify-content:center;gap:10px" },
       h("button", { class: "primary", onClick: () => jalon.open(state.resultUrl) }, "Open Jalon"),
       h("button", { onClick: () => manage() }, "Manage installation"),
+      h("button", { onClick: () => jalon.openJournal() }, "View journal"),
     ),
   );
   jalon.open(state.resultUrl);
 }
 
 async function manage(message) {
+  render("done", h("h1", {}, "Jalon"), h("p", { class: "lead" }, "Checking status…"));
   const s = await jalon.status(state.dir);
   if (!s) return welcome();
-  state.runtime = s.runtime;
-  const act = async (action, label, options) => {
-    render("done", h("h1", {}, `${label}…`), h("p", { class: "lead" }, "Please wait."));
-    const r = await jalon.lifecycle(state.dir, action, options);
+  state.engine = s.engine;
+  const act = async (action, label, opts) => {
+    render("done", h("h1", {}, `${label}…`), journalPanel());
+    const r = await jalon.lifecycle(state.dir, action, opts);
     if (action === "uninstall" && r.ok) return welcome();
     manage(r.ok ? { ok: true, text: `${label} — done.` } : { ok: false, text: r.error });
+  };
+  const backup = async (e) => {
+    if (e?.target) e.target.disabled = true;
+    const r = await jalon.backup(state.dir);
+    manage(r.ok ? { ok: true, text: `Backup saved: ${r.file}` } : { ok: false, text: r.error });
   };
   const logsBox = h("div");
   render(
@@ -479,9 +661,11 @@ async function manage(message) {
         h("dt", {}, "Version"),
         h("dd", {}, `${s.image}:${s.tag}`),
         h("dt", {}, "Engine"),
-        h("dd", {}, s.runtime),
+        h("dd", {}, ENGINE_LABEL[s.engine] ?? s.engine),
         h("dt", {}, "Folder"),
         h("dd", {}, h("button", { class: "link", onClick: () => jalon.openFolder(s.dir) }, s.dir)),
+        h("dt", {}, "Journal"),
+        h("dd", {}, h("button", { class: "link", onClick: () => jalon.openJournal() }, s.journal)),
       ),
     ),
     h(
@@ -492,40 +676,64 @@ async function manage(message) {
         : h("button", { class: "primary", onClick: () => act("start", "Starting") }, "Start"),
       h("button", { onClick: () => act("restart", "Restarting") }, "Restart"),
       h("button", { onClick: () => act("update", "Updating") }, "Update"),
+      h("button", { onClick: backup }, "Back up data"),
       h(
         "button",
         {
-          onClick: async () => {
-            logsBox.replaceChildren(h("pre", { class: "logs" }, (await jalon.logs(state.dir)) || "No logs yet."));
-          },
+          onClick: async () =>
+            logsBox.replaceChildren(h("pre", { class: "logs" }, (await jalon.logs(state.dir)) || "No logs yet.")),
         },
-        "Show logs",
+        "Application logs",
       ),
       h("div", { class: "spacer" }),
-      h("button", { class: "danger", onClick: () => uninstallScreen() }, "Uninstall"),
+      h("button", { class: "danger", onClick: () => uninstallScreen(s, backup) }, "Uninstall"),
     ),
     h("div", { style: "margin-top:14px" }, logsBox),
   );
 }
 
-function uninstallScreen() {
+function uninstallScreen(s, backup) {
   const keep = h("input", { type: "checkbox", checked: true });
+  const engine = h("input", { type: "checkbox", checked: false });
+  const warn = h(
+    "div",
+    { class: "banner warn", style: "display:none" },
+    "Removing the Jalon engine also deletes the database stored inside it. Back up your data first if you want to keep it.",
+  );
+  engine.addEventListener("change", () => {
+    warn.style.display = engine.checked ? "" : "none";
+    keep.disabled = engine.checked;
+    if (engine.checked) keep.checked = false;
+  });
   render(
     "done",
     h("h1", {}, "Uninstall Jalon"),
-    h("p", { class: "lead" }, "Containers and configuration will be removed from this computer."),
-    h("label", { class: "check" }, keep, h("span", {}, "Keep projects and tickets for a later reinstall")),
+    h("p", { class: "lead" }, "Choose what to remove from this computer."),
+    h(
+      "div",
+      { class: "card grid" },
+      h("label", { class: "check" }, keep, h("span", {}, "Keep projects and tickets for a later reinstall")),
+      s.engine === "jalon-wsl" &&
+        h(
+          "label",
+          { class: "check" },
+          engine,
+          h("span", {}, "Also remove the Jalon engine (the “jalon” WSL environment, downloads and network rules)"),
+        ),
+      warn,
+    ),
     h(
       "div",
       { class: "row end", style: "margin-top:24px" },
       h("button", { onClick: () => manage() }, "Cancel"),
+      h("button", { onClick: backup }, "Back up first"),
       h(
         "button",
         {
           class: "primary",
           onClick: async () => {
-            render("done", h("h1", {}, "Removing Jalon…"));
-            await jalon.lifecycle(state.dir, "uninstall", { keepData: keep.checked });
+            render("done", h("h1", {}, "Removing Jalon…"), journalPanel());
+            await jalon.lifecycle(state.dir, "uninstall", { keepData: keep.checked, removeEngine: engine.checked });
             welcome();
           },
         },
@@ -542,6 +750,7 @@ function uninstallScreen() {
   state.env = await jalon.env();
   state.dir = state.env.defaultDir;
   state.port = state.env.suggestedPort;
+  state.mirror = state.env.mirror;
   if (await jalon.status(state.dir)) return manage();
   welcome();
 })();

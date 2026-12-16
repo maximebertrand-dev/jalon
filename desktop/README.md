@@ -28,11 +28,20 @@ Installers produced by CI and attached to every release:
 | The desktop app — macOS             | Use **Uninstall** in the app first, then move _Jalon_ to the Trash                                      |
 | The desktop app — Linux             | `sudo apt remove jalon-desktop` (deb) or delete the AppImage                                            |
 
-## Windows Server
+## Container engine and transparency
 
-The app runs on Windows Server 2019/2022 with Desktop Experience, but Docker Desktop is not supported there and
-Jalon uses Linux containers. Install WSL 2 with Docker Engine (or Podman) inside it, or manage Jalon from the
-command line with `jalon-setup` in the WSL distribution.
+On **Windows**, the recommended engine is Jalon's own: a dedicated WSL 2 distribution named `jalon` (Alpine Linux,
+checksum-verified, + open-source Docker Engine and Compose from the Alpine repositories). No Docker Desktop, no
+account; it is isolated from other distributions and removed completely on uninstall. Existing Docker or Podman
+installations can be used instead.
+
+Before changing anything, the app shows the full list of actions (source, size, administrator rights) and waits for
+confirmation. Every command and its output is shown live and written to `%LOCALAPPDATA%\Jalon\jalon-setup.log`.
+Administrator actions use the standard UAC prompt. See [docs/sovereignty.md](../docs/sovereignty.md).
+
+Requirements for the Jalon engine: Windows 10 2004+ / Windows 11, or Windows Server 2022+ (WSL 2 is turned on by the
+installer if needed, which may require a restart). Reaching Jalon from other computers adds a port-forwarding and
+firewall rule, listed in the plan and removed on uninstall.
 
 ## Code signing
 
