@@ -16,13 +16,8 @@ export function isEmailConfigured() {
 export async function sendEmail(to: string, subject: string, text: string) {
   const transport = mailer();
   if (!transport) {
-    // Neutralise line breaks and control characters so user-provided values cannot forge log lines.
-    const clean = (value: string) =>
-      value
-        .replace(/\n|\r/g, " ⏎ ")
-        .replace(/[\u0000-\u001f\u007f]/g, "")
-        .slice(0, 2000);
-    console.info(`[mail] SMTP not configured, would send to ${clean(to)}: ${clean(subject)} — ${clean(text)}`);
+    // No user-provided value is written to the logs (log injection); invitation links are shown in the UI instead.
+    console.info("[mail] SMTP is not configured: an e-mail was not sent. Set SMTP_URL to enable e-mail delivery.");
     return;
   }
   await transport.sendMail({ from: env.SMTP_FROM, to, subject, text });
