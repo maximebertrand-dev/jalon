@@ -1,0 +1,18 @@
+[Unit]
+Description=Jalon database migrations
+Requires=jalon-postgres.service
+After=jalon-postgres.service
+
+[Container]
+ContainerName=jalon-migrate
+Image=ghcr.io/maximebertrand-dev/jalon:latest
+Network=jalon.network
+EnvironmentFile=%h/.config/jalon/jalon.env
+Exec=migrate
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes

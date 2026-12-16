@@ -1,0 +1,17 @@
+apiVersion: v2
+name: jalon
+description: Project management and ticketing, integrated with Vigie.
+type: application
+version: 0.1.0
+appVersion: 0.1.0
+home: https://github.com/maximebertrand-dev/jalon
+sources:
+  - https://github.com/maximebertrand-dev/jalon
+keywords:
+  - project-management
+  - ticketing
+  - kanban
+  - sprints
+maintainers:
+  - name: Maxime Bertrand
+    url: https://github.com/maximebertrand-dev

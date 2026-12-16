@@ -1,0 +1,89 @@
+# -- Container image. The same image runs the web and migration roles.
+image:
+  repository: ghcr.io/maximebertrand-dev/jalon
+  tag: ""            # defaults to .Chart.AppVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# -- Application settings (rendered as environment variables).
+config:
+  edition: selfhosted          # selfhosted | saas
+  publicUrl: https://projects.example.com
+  allowSignup: ""              # "", "true" or "false"
+  blockPrivateTargets: ""      # "", "true" or "false"
+  smtpFrom: "Jalon <alerts@example.com>"
+  extraEnv: {}
+
+# -- Secret values. Use `existingSecret` to manage them outside Helm (recommended).
+secrets:
+  existingSecret: ""           # must contain DATABASE_URL (and optionally SMTP_URL, METRICS_TOKEN)
+  databaseUrl: ""              # ignored when postgresql.enabled=true
+  smtpUrl: ""
+  metricsToken: ""
+
+web:
+  replicaCount: 2
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 512Mi }
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+
+migrations:
+  # Runs `jalon migrate` as an initContainer of every web pod.
+  enabled: true
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: jalon.example.com
+      paths: [{ path: /, pathType: Prefix }]
+  tls: []
+
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+
+serviceAccount:
+  create: true
+  name: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile: { type: RuntimeDefault }
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }
+
+# -- Bundled single-instance PostgreSQL, for evaluation. Use a managed / HA database in production.
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  password: ""                 # generated when empty
+  storage:
+    size: 8Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }

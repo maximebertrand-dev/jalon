@@ -1,0 +1,17 @@
+Jalon {{ .Chart.AppVersion }} is deploying ({{ .Values.config.edition }} edition).
+{{- if .Values.ingress.enabled }}
+
+Open: {{ .Values.config.publicUrl }}
+{{- else }}
+
+Port-forward to try it:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "jalon.fullname" . }} 3000:{{ .Values.service.port }}
+  open http://localhost:3000
+{{- end }}
+
+The first visit opens the setup wizard to create the administrator account.
+{{- if .Values.postgresql.enabled }}
+
+WARNING: the bundled PostgreSQL is a single instance meant for evaluation.
+Use a managed or HA database in production (postgresql.enabled=false, secrets.databaseUrl=...).
+{{- end }}

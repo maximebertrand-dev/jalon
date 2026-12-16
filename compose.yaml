@@ -1,0 +1,48 @@
+# Production-ready self-hosted stack. Works with `docker compose` and `podman compose`.
+#   cp .env.example .env   # then edit secrets
+#   docker compose up -d
+name: jalon
+
+x-app: &app
+  image: ghcr.io/maximebertrand-dev/jalon:${JALON_TAG:-latest}
+  build: .
+  restart: unless-stopped
+  env_file: [.env]
+  environment:
+    DATABASE_URL: postgres://jalon:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/jalon
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jalon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: jalon
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jalon -d jalon"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    <<: *app
+    command: ["web"]
+    ports: ["${JALON_PORT:-3000}:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
