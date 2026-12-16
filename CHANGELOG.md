@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/maximebertrand-dev/funny/compare/v0.1.0...v0.2.0) (2026-12-16)
+
+
+### ✨ Features
+
+* **installer:** interactive jalon-setup for Windows, macOS and Linux ([#25](https://github.com/maximebertrand-dev/funny/issues/25)) ([e8986b9](https://github.com/maximebertrand-dev/funny/commit/e8986b95b9c29490574a7b087d280a93e83742ec))
+
 ## 0.1.0 (2026-12-16)
 
 
