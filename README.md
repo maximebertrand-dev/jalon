@@ -38,16 +38,28 @@ through public, versioned contracts (see [docs/integrations/vigie.md](docs/integ
 
 ## Quick start
 
-The interactive **`jalon-setup`** assistant checks (or installs) Docker/Podman, asks a few questions, starts Jalon
-and opens your browser. Run it again later to start, stop, update, read logs or uninstall.
+### Desktop app (recommended on a laptop or workstation)
 
-| OS                | Command                                                                                                                                                                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Windows**       | Download `jalon-setup-windows-x64.exe` from [Releases](https://github.com/maximebertrand-dev/jalon/releases) and double-click it — or `irm https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.ps1 \| iex` |
-| **macOS / Linux** | `curl -fsSL https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.sh \| sh`                                                                                                                                  |
+Download the installer from [Releases](https://github.com/maximebertrand-dev/jalon/releases) and run it:
 
-Automation: `jalon-setup --yes --port 8080 --demo` (see `jalon-setup --help`). The one-liners honour an optional
-`GITHUB_TOKEN` (higher API rate limits); the assistant asks for a registry token only if the image is not public.
+| OS                        | File                                                    |
+| ------------------------- | ------------------------------------------------------- |
+| **Windows**               | `Jalon-Setup-<version>-win-x64.exe`                     |
+| **macOS** (Apple Silicon) | `Jalon-Setup-<version>-mac-arm64.dmg`                   |
+| **Linux**                 | `Jalon-Setup-<version>-linux-x86_64.AppImage` or `.deb` |
+
+The **Jalon** app checks (or installs) Docker/Podman, asks a few questions, starts Jalon and opens it in your browser.
+Reopen it from the Start menu any time to stop, update, read logs or uninstall. See [desktop/](desktop) for details,
+including code signing.
+
+### Command line (servers, automation)
+
+| OS                | Command                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **Linux / macOS** | `curl -fsSL https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.sh \| sh` |
+| **Windows**       | `irm https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.ps1 \| iex`      |
+
+Same assistant in the terminal; `jalon-setup --yes --port 8080 --demo` for unattended installs (`--help` for options).
 
 ### Manual (Compose)
 
