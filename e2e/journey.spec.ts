@@ -93,7 +93,9 @@ test("a team plans work and receives Vigie incidents as tickets", async ({ page,
     })
   ).json();
   expect(closed).toMatchObject({ action: "closed", ticket: `${key}-3` });
-  expect((await request.post(path.replace(/.$/, "x"), { data: incident })).status()).toBe(404);
+  // Tamper with the token: always change its last character.
+  const wrong = path.slice(0, -1) + (path.endsWith("x") ? "y" : "x");
+  expect((await request.post(wrong, { data: incident })).status()).toBe(404);
 
   await page.goto(`/projects/${key}/tickets/3`);
   await expect(page.getByRole("heading", { name: "Checkout API is down" })).toBeVisible();
