@@ -124,9 +124,17 @@ function compose(runtime: Runtime, dir: string, args: string[]) {
   return run(runtime, ["compose", ...args], { cwd: dir, timeoutMs: 15 * 60_000 });
 }
 
-export async function isReady(port: number) {
+/** Only a valid TCP port is ever placed in the readiness URL (the value can come from the local state file). */
+export function validPort(port: unknown): number | null {
+  const n = Number(port);
+  return Number.isInteger(n) && n > 0 && n < 65536 ? n : null;
+}
+
+export async function isReady(rawPort: number) {
+  const port = validPort(rawPort);
+  if (port === null) return false;
   try {
-    return (await fetch(`http://127.0.0.1:${port}/api/ready`, { signal: AbortSignal.timeout(3000) })).ok;
+    return (await fetch(new URL(`http://127.0.0.1:${port}/api/ready`), { signal: AbortSignal.timeout(3000) })).ok;
   } catch {
     return false;
   }
