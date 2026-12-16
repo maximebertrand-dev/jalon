@@ -57,6 +57,6 @@ Setup, once the project is accepted by SignPath Foundation:
 | Variable `SIGNPATH_PROJECT_SLUG`        | e.g. `jalon`                                                               |
 | Variable `SIGNPATH_SIGNING_POLICY_SLUG` | e.g. `release-signing`                                                     |
 
-Until the secret exists, the workflow publishes the installer unsigned (SmartScreen then shows a warning).
+**Current status: not enabled** — the installer is published unsigned and SmartScreen shows a warning (More info → Run anyway). Nothing else changes once the secret is added.
 
 The window icon and installer icons are generated from `renderer/logo.svg` with `node desktop/scripts/make-icons.mjs`.

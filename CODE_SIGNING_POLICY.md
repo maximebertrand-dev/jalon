@@ -1,18 +1,37 @@
 # Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+**Current status: Jalon's installers are not code-signed yet.** Windows SmartScreen therefore shows a warning the
+first time you run the installer, and macOS asks for confirmation. Verify your download with the published checksums
+(see below) before running it.
 
-## What is signed
+Signing through [SignPath Foundation](https://signpath.org) (free code signing for open-source projects) is prepared in
+the release workflow and will be enabled once the project is accepted. This page will then name the signer and the
+attribution.
 
-| Artifact                                                              | Signed                          |
+## What will be signed
+
+| Artifact                                                              | Planned                         |
 | --------------------------------------------------------------------- | ------------------------------- |
-| Windows installer `Jalon-Setup-<version>-win-x64.exe` (desktop app)   | ✅ by SignPath Foundation       |
-| Command-line installer `jalon-setup-windows-x64.exe`                  | not yet                         |
+| Windows installer `Jalon-Setup-<version>-win-x64.exe` (desktop app)   | ✅                              |
+| Command-line installer `jalon-setup-windows-x64.exe`                  | later                           |
 | macOS `.dmg`, Linux `AppImage` / `.deb`, container images, Helm chart | no (integrity via `SHA256SUMS`) |
 
-Signed binaries are built exclusively by the [release workflow](.github/workflows/release.yml) on GitHub-hosted runners,
-from the tagged source code of this repository. Nothing is built or signed on a personal machine. Every release is
-approved manually in SignPath before it is signed.
+Release binaries are built exclusively by the [release workflow](.github/workflows/release.yml) on GitHub-hosted
+runners, from the tagged source code of this repository. Nothing is built on a personal machine.
+
+## Running an unsigned installer
+
+- **Windows**: SmartScreen shows "Windows protected your PC". Click **More info**, check that the file name matches
+  what you downloaded from the official [Releases page](https://github.com/maximebertrand-dev/jalon/releases), then
+  **Run anyway**.
+- **macOS**: right-click the app → **Open**, then confirm.
+
+## Verifying a download
+
+Every release publishes `SHA256SUMS`, computed by the release workflow:
+
+- Windows (PowerShell): `Get-FileHash .\Jalon-Setup-<version>-win-x64.exe` and compare with the line in `SHA256SUMS`.
+- Linux / macOS: `sha256sum -c SHA256SUMS --ignore-missing`.
 
 ## Team roles
 
@@ -25,14 +44,11 @@ This is a single-maintainer project.
 
 - Changes reach `main` only through pull requests that pass every required check (branch ruleset).
 - Pull requests from people who are not committers are reviewed by a committer before being merged.
-- All team members use multi-factor authentication for GitHub and SignPath.
 
 ## Privacy policy
 
 This program will not transfer any information to other networked systems unless specifically requested by the user
 or the person installing or operating it.
-
-Details:
 
 - **Jalon** (the web application) has no telemetry. Its only outbound request is the optional service-health panel,
   sent to a Vigie URL that an administrator configures explicitly.
@@ -45,13 +61,8 @@ Details:
   [Docker](https://www.docker.com/legal/docker-privacy-policy/),
   [Fastly (Alpine Linux CDN)](https://www.fastly.com/privacy).
 
-## Verifying a download
-
-- Signature: right-click the installer → _Properties_ → _Digital Signatures_ — the signer is **SignPath Foundation**.
-- Integrity: every release publishes `SHA256SUMS`. Run `Get-FileHash .\Jalon-Setup-<version>-win-x64.exe` (Windows) or
-  `sha256sum -c SHA256SUMS` (Linux, macOS) and compare.
-
 ## Reporting
 
-Report a suspicious or mis-signed file privately through [GitHub security advisories](https://github.com/maximebertrand-dev/jalon/security/advisories/new),
-see [SECURITY.md](SECURITY.md).
+Report a suspicious file privately through
+[GitHub security advisories](https://github.com/maximebertrand-dev/jalon/security/advisories/new), see
+[SECURITY.md](SECURITY.md).

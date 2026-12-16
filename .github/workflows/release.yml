@@ -220,14 +220,21 @@ jobs:
           cat SHA256SUMS
           gh release upload "v$VERSION" SHA256SUMS --clobber -R "${{ github.repository }}"
       - name: Add verification and code signing policy to the release notes
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
         run: |
           gh release view "v$VERSION" -R "${{ github.repository }}" --json body --jq .body > notes.md
-          grep -q "Code signing policy" notes.md || cat >> notes.md <<'EOF'
-
-          ---
-          **Verify your download:** `sha256sum -c SHA256SUMS` (Linux/macOS) or `Get-FileHash <file>` (Windows).
-
-          **Code signing policy:** see [CODE_SIGNING_POLICY.md](https://github.com/maximebertrand-dev/jalon/blob/main/CODE_SIGNING_POLICY.md).
-          Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-          EOF
-          gh release edit "v$VERSION" -R "${{ github.repository }}" --notes-file notes.md
+          if ! grep -q "Code signing policy" notes.md; then
+            {
+              echo
+              echo "---"
+              echo "**Verify your download:** \`sha256sum -c SHA256SUMS --ignore-missing\` (Linux/macOS) or \`Get-FileHash <file>\` (Windows)."
+              echo
+              if [ -n "$SIGNPATH_API_TOKEN" ]; then
+                echo "**Code signing policy:** [CODE_SIGNING_POLICY.md](https://github.com/maximebertrand-dev/jalon/blob/main/CODE_SIGNING_POLICY.md). Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
+              else
+                echo "**Code signing policy:** installers are not signed yet; Windows SmartScreen will warn (More info → Run anyway). See [CODE_SIGNING_POLICY.md](https://github.com/maximebertrand-dev/jalon/blob/main/CODE_SIGNING_POLICY.md)."
+              fi
+            } >> notes.md
+            gh release edit "v$VERSION" -R "${{ github.repository }}" --notes-file notes.md
+          fi
