@@ -16,7 +16,8 @@ export function isEmailConfigured() {
 export async function sendEmail(to: string, subject: string, text: string) {
   const transport = mailer();
   if (!transport) {
-    console.info(`[mail] SMTP not configured, would send to ${to}: ${subject}\n${text}`);
+    // No user-provided value is written to the logs (log injection); invitation links are shown in the UI instead.
+    console.info("[mail] SMTP is not configured: an e-mail was not sent. Set SMTP_URL to enable e-mail delivery.");
     return;
   }
   await transport.sendMail({ from: env.SMTP_FROM, to, subject, text });

@@ -133,7 +133,13 @@ export function readState(dir: string): InstallState | null {
   try {
     const raw = JSON.parse(readFileSync(path.join(dir, STATE_FILE), "utf8"));
     // Files written by earlier versions stored the engine as `runtime`.
-    return { lan: false, ...raw, engine: raw.engine ?? raw.runtime } as InstallState;
+    const kind = raw.engine ?? raw.runtime;
+    // The engine kind selects the executable we launch: only accept known values.
+    const engine: EngineKind | null =
+      kind === "jalon-wsl" ? "jalon-wsl" : kind === "docker" ? "docker" : kind === "podman" ? "podman" : null;
+    const port = validPort(raw.port);
+    if (!engine || port === null) return null;
+    return { lan: false, ...raw, engine, port } as InstallState;
   } catch {
     return null;
   }

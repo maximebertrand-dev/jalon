@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
@@ -115,7 +115,12 @@ const interactive = !flags.yes && process.stdin.isTTY;
 
 function readState(dir: string): State | null {
   try {
-    return JSON.parse(readFileSync(path.join(dir, STATE_FILE), "utf8")) as State;
+    const raw = JSON.parse(readFileSync(path.join(dir, STATE_FILE), "utf8")) as State;
+    // The runtime becomes the name of the executable we launch: never trust the file blindly.
+    const runtime: Runtime | null = raw.runtime === "docker" ? "docker" : raw.runtime === "podman" ? "podman" : null;
+    const port = validPort(raw.port);
+    if (!runtime || port === null) return null;
+    return { ...raw, runtime, port };
   } catch {
     return null;
   }
@@ -127,7 +132,15 @@ function compose(state: Pick<State, "runtime">, dir: string, args: string[], int
   return run(state.runtime, ["compose", ...args], { cwd: dir });
 }
 
-async function isReady(port: number) {
+/** Only a valid TCP port is ever placed in the readiness URL (the value comes from a local state file). */
+function validPort(port: unknown): number | null {
+  const n = Number(port);
+  return Number.isInteger(n) && n > 0 && n < 65536 ? n : null;
+}
+
+async function isReady(rawPort: number) {
+  const port = validPort(rawPort);
+  if (port === null) return false;
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/ready`, { signal: AbortSignal.timeout(3000) });
     return res.ok;
@@ -358,7 +371,12 @@ async function installWith(dir: string, runtime: Runtime, port: number) {
 
   // A database volume left by an earlier install keeps its old password: reusing it without that .env fails.
   const envFile = path.join(dir, ".env");
-  const hasPassword = existsSync(envFile) && /^POSTGRES_PASSWORD=/m.test(readFileSync(envFile, "utf8"));
+  let hasPassword = false;
+  try {
+    hasPassword = /^POSTGRES_PASSWORD=/m.test(readFileSync(envFile, "utf8"));
+  } catch {
+    // no previous configuration
+  }
   if (!hasPassword && (await run(runtime, ["volume", "inspect", "jalon_pgdata"])).code === 0) {
     p.log.warn("A Jalon database from a previous installation exists, but its configuration is gone.");
     const reset = interactive
@@ -375,7 +393,13 @@ async function installWith(dir: string, runtime: Runtime, port: number) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "compose.yaml"), composeTemplate.replace(/^\s*build: \.\s*$/m, ""));
   const envPath = path.join(dir, ".env");
-  const existingEnv = existsSync(envPath) ? readFileSync(envPath, "utf8") : "";
+  // Read directly (no exists-then-read): avoids a time-of-check/time-of-use race.
+  let existingEnv = "";
+  try {
+    existingEnv = readFileSync(envPath, "utf8");
+  } catch {
+    // first install
+  }
   const password = /^POSTGRES_PASSWORD=(.+)$/m.exec(existingEnv)?.[1] ?? randomBytes(24).toString("base64url");
   writeFileSync(
     envPath,

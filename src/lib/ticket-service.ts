@@ -95,11 +95,59 @@ async function describe(field: TicketField, value: unknown): Promise<string | nu
   return String(value);
 }
 
+/** Current value of an editable field. Explicit mapping: no dynamic property access from user input. */
+function currentValue(ticket: Ticket, field: TicketField): unknown {
+  switch (field) {
+    case "title":
+      return ticket.title;
+    case "description":
+      return ticket.description;
+    case "type":
+      return ticket.type;
+    case "status":
+      return ticket.status;
+    case "priority":
+      return ticket.priority;
+    case "assigneeId":
+      return ticket.assigneeId;
+    case "sprintId":
+      return ticket.sprintId;
+    case "estimate":
+      return ticket.estimate;
+    case "dueDate":
+      return ticket.dueDate;
+  }
+}
+
+/** Update for one editable field (values are validated upstream by `ticketFieldSchema`). */
+function patchFor(field: TicketField, value: unknown): Partial<Ticket> {
+  switch (field) {
+    case "title":
+      return { title: value as Ticket["title"] };
+    case "description":
+      return { description: value as Ticket["description"] };
+    case "type":
+      return { type: value as Ticket["type"] };
+    case "status":
+      return { status: value as Ticket["status"] };
+    case "priority":
+      return { priority: value as Ticket["priority"] };
+    case "assigneeId":
+      return { assigneeId: value as Ticket["assigneeId"] };
+    case "sprintId":
+      return { sprintId: value as Ticket["sprintId"] };
+    case "estimate":
+      return { estimate: value as Ticket["estimate"] };
+    case "dueDate":
+      return { dueDate: value as Ticket["dueDate"] };
+  }
+}
+
 /** Updates one field, records the change in the activity log and maintains `completedAt`. */
 export async function updateTicketField(ticket: Ticket, field: TicketField, value: unknown, actor: Actor) {
-  const previous = (ticket as Record<string, unknown>)[field] ?? null;
+  const previous = currentValue(ticket, field) ?? null;
   if (previous === value) return;
-  const patch: Partial<Ticket> = { [field]: value, updatedAt: new Date() };
+  const patch: Partial<Ticket> = { ...patchFor(field, value), updatedAt: new Date() };
   if (field === "status") {
     const closed = CLOSED_STATUSES.includes(value as TicketStatus);
     patch.completedAt = closed ? (ticket.completedAt ?? new Date()) : null;
