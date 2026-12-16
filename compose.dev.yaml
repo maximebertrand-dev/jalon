@@ -1,0 +1,24 @@
+# Local development dependencies: `docker compose -f compose.dev.yaml up -d`
+# Uses port 5433 / 8026 so it can run next to a Vigie dev stack.
+name: jalon-dev
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: jalon
+      POSTGRES_PASSWORD: jalon
+      POSTGRES_DB: jalon
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jalon"]
+      interval: 5s
+      retries: 10
+
+  # Catches every e-mail sent in development: http://localhost:8026
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["8026:8025", "1026:1025"]
+
+volumes:
+  pgdata:
