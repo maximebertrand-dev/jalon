@@ -3,3 +3,5 @@ deploy/helm/
 .next/
 dist/
 CHANGELOG.md
+desktop/dist/
+desktop/release/

@@ -58,6 +58,11 @@
           "type": "yaml",
           "path": "deploy/helm/jalon/Chart.yaml",
           "jsonpath": "$.appVersion"
+        },
+        {
+          "type": "json",
+          "path": "desktop/package.json",
+          "jsonpath": "$.version"
         }
       ],
       "initial-version": "0.1.0"

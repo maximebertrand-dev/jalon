@@ -1,0 +1,26 @@
+{
+  "name": "jalon-desktop",
+  "productName": "Jalon",
+  "version": "0.2.0",
+  "description": "Install and manage Jalon on your computer.",
+  "author": {
+    "name": "Maxime Bertrand",
+    "email": "maximebertrand-dev@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/maximebertrand-dev/jalon",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

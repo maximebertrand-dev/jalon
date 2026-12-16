@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
@@ -84,9 +84,25 @@ ${pc.bold("Options")}
 
 // --- Helpers -----------------------------------------------------------------
 
+/** Launched by double-click (Explorer) rather than from a terminal: keep the window open before exiting. */
+const doubleClicked =
+  isWindows && process.stdin.isTTY && !process.env.PROMPT && !process.env.WT_SESSION && !process.env.TERM_PROGRAM;
+
+function pauseThenExit(code: number): never {
+  if (doubleClicked) {
+    process.stdout.write("\nPress Enter to close this window.");
+    try {
+      readSync(0, Buffer.alloc(1), 0, 1, null);
+    } catch {
+      // stdin closed
+    }
+  }
+  process.exit(code);
+}
+
 function bail(message: string, code = 1): never {
   p.cancel(message);
-  process.exit(code);
+  pauseThenExit(code);
 }
 
 async function ask<T>(prompt: Promise<T>): Promise<Exclude<T, symbol>> {
@@ -340,6 +356,19 @@ async function installWith(dir: string, runtime: Runtime, port: number) {
     if (!(await ask(p.confirm({ message: "Install now?", initialValue: true })))) bail("Installation cancelled.", 0);
   }
 
+  // A database volume left by an earlier install keeps its old password: reusing it without that .env fails.
+  const envFile = path.join(dir, ".env");
+  const hasPassword = existsSync(envFile) && /^POSTGRES_PASSWORD=/m.test(readFileSync(envFile, "utf8"));
+  if (!hasPassword && (await run(runtime, ["volume", "inspect", "jalon_pgdata"])).code === 0) {
+    p.log.warn("A Jalon database from a previous installation exists, but its configuration is gone.");
+    const reset = interactive
+      ? await ask(p.confirm({ message: "Delete the old data and start fresh?", initialValue: false }))
+      : false;
+    if (!reset) bail(`Reinstall in the original folder, or remove the old data: ${runtime} volume rm jalon_pgdata`);
+    await run(runtime, ["rm", "-f", "jalon-web-1", "jalon-migrate-1", "jalon-postgres-1"]);
+    await run(runtime, ["volume", "rm", "-f", "jalon_pgdata"]);
+  }
+
   await ensureImage(runtime, image, tag);
 
   // Files: compose.yaml (from the repo), .env with fresh secrets, state for later management.
@@ -541,15 +570,8 @@ async function main() {
 }
 
 main()
-  .then(() => {
-    // Keep the window open when launched by double-click on Windows.
-    if (isWindows && interactive && !process.env.PROMPT && !process.env.WT_SESSION) {
-      console.log(pc.dim("\nPress Enter to close this window."));
-      process.stdin.resume();
-      process.stdin.once("data", () => process.exit(0));
-    }
-  })
+  .then(() => pauseThenExit(0))
   .catch((err) => {
     p.log.error(err instanceof Error ? (err.stack ?? err.message) : String(err));
-    process.exit(1);
+    pauseThenExit(1);
   });
