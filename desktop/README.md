@@ -19,6 +19,21 @@ Installers produced by CI and attached to every release:
 | macOS   | `Jalon-Setup-<version>-mac-arm64.dmg`                                                               |
 | Linux   | `Jalon-Setup-<version>-linux-x86_64.AppImage`, `.deb`                                               |
 
+## Uninstalling
+
+| What                                | How                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Jalon (containers, optionally data) | App → **Uninstall** (choose to keep projects and tickets), or `jalon-setup uninstall`                   |
+| The desktop app — Windows           | _Settings → Apps → Jalon → Uninstall_. The uninstaller also offers to stop and remove Jalon (data kept) |
+| The desktop app — macOS             | Use **Uninstall** in the app first, then move _Jalon_ to the Trash                                      |
+| The desktop app — Linux             | `sudo apt remove jalon-desktop` (deb) or delete the AppImage                                            |
+
+## Windows Server
+
+The app runs on Windows Server 2019/2022 with Desktop Experience, but Docker Desktop is not supported there and
+Jalon uses Linux containers. Install WSL 2 with Docker Engine (or Podman) inside it, or manage Jalon from the
+command line with `jalon-setup` in the WSL distribution.
+
 ## Code signing
 
 Unsigned Windows apps trigger SmartScreen ("Windows protected your PC") and macOS asks for confirmation on first
