@@ -1,8 +1,8 @@
 # Deploy with Docker Compose
 
 ```bash
-curl -O https://raw.githubusercontent.com/maximebertrand-dev/funny/main/compose.yaml
-curl -o .env https://raw.githubusercontent.com/maximebertrand-dev/funny/main/.env.example
+curl -O https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/compose.yaml
+curl -o .env https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/.env.example
 $EDITOR .env
 docker compose up -d
 ```
