@@ -81,7 +81,7 @@ securityContext:
 postgresql:
   enabled: true
   image: postgres:17-alpine
-  password: ""                 # generated when empty
+  # password: <set your own>   # optional — a random password is generated and kept across upgrades
   storage:
     size: 8Gi
     storageClass: ""

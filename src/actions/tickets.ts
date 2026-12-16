@@ -64,7 +64,8 @@ export async function updateTicketFieldAction(ticketId: string, field: string, v
   const parsed = ticketFieldSchema.safeParse({ field, value });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid value" };
   if (parsed.data.field === "assigneeId" || parsed.data.field === "sprintId") {
-    const invalid = await validateRefs(ctx, owned.ticket.projectId, { [parsed.data.field]: parsed.data.value });
+    const refs = parsed.data.field === "assigneeId" ? { assigneeId: parsed.data.value } : { sprintId: parsed.data.value };
+    const invalid = await validateRefs(ctx, owned.ticket.projectId, refs);
     if (invalid) return { error: invalid };
   }
   await updateTicketField(owned.ticket, parsed.data.field, parsed.data.value, { id: ctx.user.id });
