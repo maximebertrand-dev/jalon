@@ -33,6 +33,7 @@ jobs:
             tickets
             sprints
             integrations
+            installer
             api
             ui
             auth

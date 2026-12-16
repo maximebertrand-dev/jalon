@@ -87,3 +87,32 @@ jobs:
           helm package deploy/helm/jalon --version "$VERSION" --app-version "$VERSION"
           helm push "jalon-$VERSION.tgz" "oci://ghcr.io/${{ github.repository_owner }}/charts"
           gh release upload "v$VERSION" "jalon-$VERSION.tgz" --clobber
+
+  installer:
+    name: Installer · ${{ matrix.os }}
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build native installer
+        env:
+          JALON_VERSION: ${{ needs.release-please.outputs.version }}
+        run: npm run installer:sea
+      - name: Attach to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bin=$(ls dist/installer/jalon-setup-*)
+          gh release upload "v${{ needs.release-please.outputs.version }}" $bin --clobber
