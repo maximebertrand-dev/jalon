@@ -1,0 +1,45 @@
+name: Desktop app
+
+on:
+  pull_request:
+    paths: ["desktop/**", "installer/src/**", "compose.yaml", ".github/workflows/desktop.yml"]
+  push:
+    branches: [main]
+    paths: ["desktop/**", "installer/src/**", "compose.yaml", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Package · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      # Signing is enabled automatically when the certificate secrets exist.
+      CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+      CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npx tsc -p .
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Jalon-${{ runner.os }}
+          path: |
+            desktop/release/Jalon-Setup-*
+            !desktop/release/*.blockmap
+          retention-days: 7

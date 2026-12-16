@@ -1,0 +1,45 @@
+appId: dev.jalon.desktop
+productName: Jalon
+copyright: Copyright © 2026 Maxime Bertrand
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - renderer/**
+  - build/icon.png
+  - package.json
+artifactName: Jalon-Setup-${version}-${os}-${arch}.${ext}
+
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.ico
+  # Signed automatically when CSC_LINK / CSC_KEY_PASSWORD (PFX certificate) are set in CI.
+  signtoolOptions:
+    publisherName: Maxime Bertrand
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Jalon
+  runAfterFinish: true
+  deleteAppDataOnUninstall: true
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  include: build/installer.nsh
+  uninstallDisplayName: Jalon
+
+mac:
+  target: [dmg]
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+
+linux:
+  target: [AppImage, deb]
+  icon: build/icon.png
+  category: Development
+  maintainer: Maxime Bertrand <maximebertrand-dev@users.noreply.github.com>
