@@ -1,11 +1,11 @@
 # Jalon quickstart for Windows (PowerShell 5.1+).
-#   irm https://raw.githubusercontent.com/maximebertrand-dev/funny/main/scripts/install.ps1 | iex
-# Private repository: $env:GITHUB_TOKEN = "<token with repo scope>" first.
+#   irm https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.ps1 | iex
+# Optional: $env:GITHUB_TOKEN = "<token>" to avoid GitHub API rate limits.
 # Or simply download jalon-setup-windows-x64.exe from the Releases page and double-click it.
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$repo = "maximebertrand-dev/funny"
+$repo = "maximebertrand-dev/jalon"
 $arch = if ([Environment]::Is64BitOperatingSystem) { "x64" } else { throw "32-bit Windows is not supported." }
 $asset = "jalon-setup-windows-$arch.exe"
 $binDir = Join-Path $env:LOCALAPPDATA "Programs\Jalon"
@@ -18,7 +18,7 @@ Write-Host "-> Looking for the latest Jalon release ($asset)..."
 try {
   $release = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/releases/latest"
 } catch {
-  throw "Could not reach GitHub. If the repository is private, set `$env:GITHUB_TOKEN first."
+  throw "Could not reach GitHub. You may be rate limited: set `$env:GITHUB_TOKEN and retry."
 }
 $entry = $release.assets | Where-Object { $_.name -eq $asset } | Select-Object -First 1
 if (-not $entry) { throw "No $asset in release $($release.tag_name). See https://github.com/$repo/releases" }

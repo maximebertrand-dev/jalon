@@ -1,11 +1,11 @@
 #!/bin/sh
 # Jalon quickstart for Linux and macOS.
-#   curl -fsSL https://raw.githubusercontent.com/maximebertrand-dev/funny/main/scripts/install.sh | sh
-# Private repository: export GITHUB_TOKEN=<token with repo scope> first.
+#   curl -fsSL https://raw.githubusercontent.com/maximebertrand-dev/jalon/main/scripts/install.sh | sh
+# Optional: export GITHUB_TOKEN=<token> to avoid GitHub API rate limits.
 # Extra arguments are passed to jalon-setup:  ... | sh -s -- --port 8080 --demo
 set -eu
 
-REPO="maximebertrand-dev/funny"
+REPO="maximebertrand-dev/jalon"
 BIN_DIR="${JALON_BIN_DIR:-$HOME/.local/bin}"
 
 case "$(uname -s)" in
@@ -26,7 +26,7 @@ auth=""
 echo "→ Looking for the latest Jalon release ($asset)…"
 api="https://api.github.com/repos/$REPO/releases/latest"
 release=$(curl -fsSL ${auth:+-H "$auth"} "$api") || {
-  echo "Could not reach $api. If the repository is private, export GITHUB_TOKEN." >&2
+  echo "Could not reach $api. You may be rate limited: export GITHUB_TOKEN and retry." >&2
   exit 1
 }
 asset_url=$(printf '%s' "$release" | tr ',' '\n' | grep -A3 "\"name\": *\"$asset\"" | grep '"url"' | head -1 | sed 's/.*"url": *"\([^"]*\)".*/\1/')
