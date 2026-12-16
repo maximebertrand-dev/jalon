@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/maximebertrand-dev/jalon/compare/v0.2.0...v0.3.0) (2026-12-16)
+
+
+### ✨ Features
+
+* **installer:** graphical desktop app for Windows, macOS and Linux ([#34](https://github.com/maximebertrand-dev/jalon/issues/34)) ([aeec0fd](https://github.com/maximebertrand-dev/jalon/commit/aeec0fd2cb731e5a158946780b1cd53deb0ca5a2))
+* **installer:** transparent, sovereign dependency management ([#42](https://github.com/maximebertrand-dev/jalon/issues/42)) ([1261c31](https://github.com/maximebertrand-dev/jalon/commit/1261c31389c2e4515e8b4c6f62aafe0d5e4b3804))
+
+
+### 🐛 Bug fixes
+
+* resolve CodeQL code scanning alerts ([#35](https://github.com/maximebertrand-dev/jalon/issues/35)) ([04175ac](https://github.com/maximebertrand-dev/jalon/commit/04175ac16b5c42616664b101fe89ddd739156cc5))
+
+
+### 📚 Documentation
+
+* state that installers are not code-signed yet ([#46](https://github.com/maximebertrand-dev/jalon/issues/46)) ([06d2cc7](https://github.com/maximebertrand-dev/jalon/commit/06d2cc7a42fe901dec57e0e31ec75ef2fa267214))
+
 ## [0.2.0](https://github.com/maximebertrand-dev/funny/compare/v0.1.0...v0.2.0) (2026-12-16)
 
 
