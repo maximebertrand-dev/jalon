@@ -4,7 +4,7 @@
 name: jalon
 
 x-app: &app
-  image: ghcr.io/maximebertrand-dev/jalon:${JALON_TAG:-latest}
+  image: ${JALON_IMAGE:-ghcr.io/maximebertrand-dev/jalon}:${JALON_TAG:-latest}
   build: .
   restart: unless-stopped
   env_file: [.env]

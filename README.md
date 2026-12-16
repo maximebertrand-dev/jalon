@@ -38,6 +38,19 @@ through public, versioned contracts (see [docs/integrations/vigie.md](docs/integ
 
 ## Quick start
 
+The interactive **`jalon-setup`** assistant checks (or installs) Docker/Podman, asks a few questions, starts Jalon
+and opens your browser. Run it again later to start, stop, update, read logs or uninstall.
+
+| OS                | Command                                                                                                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Windows**       | Download `jalon-setup-windows-x64.exe` from [Releases](https://github.com/maximebertrand-dev/funny/releases) and double-click it — or `irm https://raw.githubusercontent.com/maximebertrand-dev/funny/main/scripts/install.ps1 \| iex` |
+| **macOS / Linux** | `curl -fsSL https://raw.githubusercontent.com/maximebertrand-dev/funny/main/scripts/install.sh \| sh`                                                                                                                                  |
+
+Automation: `jalon-setup --yes --port 8080 --demo` (see `jalon-setup --help`). While the repository is private, set
+`GITHUB_TOKEN` before the one-liners; the assistant asks for a registry token if the image needs one.
+
+### Manual (Compose)
+
 ```bash
 curl -O https://raw.githubusercontent.com/maximebertrand-dev/funny/main/compose.yaml
 curl -o .env https://raw.githubusercontent.com/maximebertrand-dev/funny/main/.env.example
