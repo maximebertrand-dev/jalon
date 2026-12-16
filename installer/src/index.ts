@@ -115,7 +115,12 @@ const interactive = !flags.yes && process.stdin.isTTY;
 
 function readState(dir: string): State | null {
   try {
-    return JSON.parse(readFileSync(path.join(dir, STATE_FILE), "utf8")) as State;
+    const raw = JSON.parse(readFileSync(path.join(dir, STATE_FILE), "utf8")) as State;
+    // The runtime becomes the name of the executable we launch: never trust the file blindly.
+    const runtime: Runtime | null = raw.runtime === "docker" ? "docker" : raw.runtime === "podman" ? "podman" : null;
+    const port = validPort(raw.port);
+    if (!runtime || port === null) return null;
+    return { ...raw, runtime, port };
   } catch {
     return null;
   }

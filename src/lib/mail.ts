@@ -17,7 +17,11 @@ export async function sendEmail(to: string, subject: string, text: string) {
   const transport = mailer();
   if (!transport) {
     // Neutralise line breaks and control characters so user-provided values cannot forge log lines.
-    const clean = (value: string) => value.replace(/[\u0000-\u001f\u007f]+/g, " ⏎ ").slice(0, 2000);
+    const clean = (value: string) =>
+      value
+        .replace(/\n|\r/g, " ⏎ ")
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .slice(0, 2000);
     console.info(`[mail] SMTP not configured, would send to ${clean(to)}: ${clean(subject)} — ${clean(text)}`);
     return;
   }
