@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/maximebertrand-dev/jalon/security/advisories/new
+    about: Please report vulnerabilities privately, never in public issues.
+  - name: 💬 Questions & ideas
+    url: https://github.com/maximebertrand-dev/jalon/discussions
+    about: Ask the community and share what you've built.
