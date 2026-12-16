@@ -117,7 +117,11 @@ export async function plan(o: InstallOptions): Promise<PlannedAction[]> {
       detail:
         "compose.yaml (service definition) and .env (settings, with a randomly generated database password, readable only by you).",
     },
-    { id: "start", title: "Start Jalon", detail: `Database (PostgreSQL 17) and web application, available at ${o.url}.` },
+    {
+      id: "start",
+      title: "Start Jalon",
+      detail: `Downloads the PostgreSQL 17 database image (docker.io/library/postgres:17-alpine, Docker Hub) if not present, then starts the database and the web application at ${o.url}.`,
+    },
   );
   if (o.demo) actions.push({ id: "demo", title: "Add demo data", detail: "Two sample projects with tickets." });
   return actions;
