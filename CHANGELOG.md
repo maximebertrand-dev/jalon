@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/maximebertrand-dev/jalon/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### ✨ Features
+
+* **auth:** single sign-on with OpenID Connect (Keycloak, Google, Entra ID) ([#53](https://github.com/maximebertrand-dev/jalon/issues/53)) ([d6447ce](https://github.com/maximebertrand-dev/jalon/commit/d6447ce842f5fdd0123054c2400436ac91391ad0))
+
 ## [0.4.0](https://github.com/maximebertrand-dev/jalon/compare/v0.3.0...v0.4.0) (2026-12-17)
 
 
