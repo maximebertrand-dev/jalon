@@ -24,6 +24,7 @@ export type TicketType = "task" | "bug" | "story" | "incident";
 export type TicketStatus = "backlog" | "todo" | "in_progress" | "in_review" | "done" | "cancelled";
 export type TicketPriority = "urgent" | "high" | "medium" | "low" | "none";
 export type SprintStatus = "planned" | "active" | "completed";
+export type SwotQuadrant = "strength" | "weakness" | "opportunity" | "threat";
 
 // ---------------------------------------------------------------------------
 // Identity & tenancy
@@ -180,6 +181,22 @@ export const sprints = pgTable(
   (t) => [index("sprints_project_idx").on(t.projectId)],
 );
 
+/** Dated checkpoints of a project ("jalons"), shown as diamonds on the Gantt chart. */
+export const milestones = pgTable(
+  "milestones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    date: date("date", { mode: "string" }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("milestones_project_idx").on(t.projectId, t.date)],
+);
+
 export const tickets = pgTable(
   "tickets",
   {
@@ -196,7 +213,10 @@ export const tickets = pgTable(
     assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
     reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
     sprintId: uuid("sprint_id").references(() => sprints.id, { onDelete: "set null" }),
+    milestoneId: uuid("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
     estimate: integer("estimate"),
+    /** Planned start; with `dueDate` it draws the ticket's bar on the Gantt chart. */
+    startDate: date("start_date", { mode: "string" }),
     dueDate: date("due_date", { mode: "string" }),
     /** Board ordering inside a column (fractional indexing). */
     sortOrder: doublePrecision("sort_order").notNull().default(0),
@@ -262,6 +282,24 @@ export const ticketActivity = pgTable(
   (t) => [index("ticket_activity_ticket_idx").on(t.ticketId, t.createdAt)],
 );
 
+/** One line of a project's SWOT analysis; may be turned into a ticket. */
+export const swotItems = pgTable(
+  "swot_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    quadrant: text("quadrant").$type<SwotQuadrant>().notNull(),
+    body: text("body").notNull(),
+    sortOrder: doublePrecision("sort_order").notNull().default(0),
+    ticketId: uuid("ticket_id").references(() => tickets.id, { onDelete: "set null" }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("swot_items_project_idx").on(t.projectId, t.quadrant, t.sortOrder)],
+);
+
 // ---------------------------------------------------------------------------
 // Integrations
 // ---------------------------------------------------------------------------
@@ -301,6 +339,8 @@ export type Organization = typeof organizations.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Ticket = typeof tickets.$inferSelect;
 export type Sprint = typeof sprints.$inferSelect;
+export type Milestone = typeof milestones.$inferSelect;
+export type SwotItem = typeof swotItems.$inferSelect;
 export type Label = typeof labels.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Integration = typeof integrations.$inferSelect;

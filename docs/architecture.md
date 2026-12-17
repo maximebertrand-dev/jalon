@@ -17,7 +17,8 @@ worker: every write happens in a request.
 src/
   app/
     (auth)/                    login, signup, setup wizard, invitations, onboarding
-    (dashboard)/               My work, projects, project board/list/sprints/settings, ticket page, settings, admin
+    (dashboard)/               My work, projects, project board/list/sprints/gantt/agile/swot/settings, ticket page,
+                               settings, admin
     api/                       health, ready, metrics, integrations/vigie/[token], v1 (projects, tickets)
   actions/                     Server Actions — re-check auth and workspace ownership on every call
   components/                  UI kit + ticket visuals (status, priority, type, avatar, labels), Markdown
@@ -26,6 +27,8 @@ src/
     ticket-service.ts          ticket creation (atomic numbering), field updates with history, labels
     vigie.ts                   webhook contract, event → ticket mapping, health fetch
     queries.ts                 read models (board, list, ticket, my work, admin)
+    planning-queries.ts        read models of the Gantt chart, agile reports and SWOT
+    planning.ts                Gantt dates, burndown, velocity and lead time (pure, unit-tested)
     tickets.ts                 workflow constants, key parsing, fractional ordering, sprint progress (pure)
 ```
 
@@ -40,4 +43,5 @@ src/
 - **Integrations** are isolated in `lib/vigie.ts` behind a Zod contract; see [integrations/vigie.md](integrations/vigie.md).
 
 Decisions: [ADR 0002](adr/0002-dynamic-rendering.md) (request-time rendering), [ADR 0003](adr/0003-own-session-auth.md)
-(sessions), [ADR 0004](adr/0004-separate-products.md) (separate product from Vigie).
+(sessions), [ADR 0004](adr/0004-separate-products.md) (separate product from Vigie), [ADR 0005](adr/0005-planning-views.md)
+(planning views).

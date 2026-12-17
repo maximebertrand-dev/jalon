@@ -1,6 +1,6 @@
 "use client";
 
-import { Columns3, List, Settings, Timer } from "lucide-react";
+import { ChartGantt, ChartLine, Columns3, Grid2x2, List, Settings, Timer } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,9 @@ export function ProjectTabs({ projectKey }: { projectKey: string }) {
     { href: base, label: "Board", icon: Columns3, active: pathname === base },
     { href: `${base}/list`, label: "List", icon: List, active: pathname.startsWith(`${base}/list`) },
     { href: `${base}/sprints`, label: "Sprints", icon: Timer, active: pathname.startsWith(`${base}/sprints`) },
+    { href: `${base}/gantt`, label: "Gantt", icon: ChartGantt, active: pathname.startsWith(`${base}/gantt`) },
+    { href: `${base}/agile`, label: "Agile", icon: ChartLine, active: pathname.startsWith(`${base}/agile`) },
+    { href: `${base}/swot`, label: "SWOT", icon: Grid2x2, active: pathname.startsWith(`${base}/swot`) },
     { href: `${base}/settings`, label: "Settings", icon: Settings, active: pathname.startsWith(`${base}/settings`) },
   ];
   return (

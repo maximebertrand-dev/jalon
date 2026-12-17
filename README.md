@@ -30,6 +30,9 @@ through public, versioned contracts (see [docs/integrations/vigie.md](docs/integ
 | 🧱 **Board**             | Drag & drop across columns with stable ordering, quick-add, filters, sprint scope                                   |
 | 📋 **List**              | URL-driven filters (status, priority, type, assignee, label, sprint, search) — shareable links                      |
 | ⏱️ **Sprints**           | Plan, start, complete; points-based progress; unfinished work carried over automatically                            |
+| 📅 **Gantt**             | Timeline of dated work and sprints, milestones, drag or arrow keys to reschedule                                    |
+| 📈 **Agile**             | Sprint burndown, velocity, lead time, throughput and work in progress                                               |
+| 🧭 **SWOT**              | Strengths, weaknesses, opportunities and threats per project; turn an item into a ticket                            |
 | 💬 **Collaboration**     | Markdown comments and a full change history on one timeline, "My work" inbox                                        |
 | 📡 **Vigie integration** | Inbound webhook → incident tickets (deduplicated), comments on updates, auto-close on recovery, live service health |
 | 🔑 **API**               | REST API with API keys, Prometheus metrics, health/readiness probes                                                 |

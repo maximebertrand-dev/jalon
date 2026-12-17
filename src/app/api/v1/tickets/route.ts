@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   });
 }
 
-/** POST /api/v1/tickets { project, title, description?, type?, status?, priority?, dueDate?, estimate? } */
+/** POST /api/v1/tickets { project, title, description?, type?, status?, priority?, startDate?, dueDate?, estimate? } */
 export async function POST(request: Request) {
   const auth = await authenticateApi(request);
   if (auth instanceof NextResponse) return auth;
@@ -48,7 +48,8 @@ export async function POST(request: Request) {
 
   const input = Object.fromEntries(
     Object.entries(body)
-      .filter(([k]) => !["project", "assigneeId", "sprintId"].includes(k))
+      // References are not accepted from the API: they would need a tenant check.
+      .filter(([k]) => !["project", "assigneeId", "sprintId", "milestoneId"].includes(k))
       .map(([k, v]) => [k, v === null || v === undefined ? undefined : String(v)]),
   );
   const parsed = ticketSchema.safeParse(input);

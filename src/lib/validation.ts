@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SWOT_QUADRANTS } from "@/lib/planning";
 import { TICKET_PRIORITIES, TICKET_STATUSES, TICKET_TYPES } from "@/lib/tickets";
 
 const trimmed = (max = 120) => z.string().trim().min(1, "Required").max(max, `At most ${max} characters`);
@@ -65,17 +66,24 @@ export const projectSchema = z.object({
   leadId: optionalUuid,
 });
 
-export const ticketSchema = z.object({
-  title: trimmed(200),
-  description: optionalText(20_000),
-  type: z.enum(TICKET_TYPES).default("task"),
-  status: z.enum(TICKET_STATUSES).default("todo"),
-  priority: z.enum(TICKET_PRIORITIES).default("none"),
-  assigneeId: optionalUuid,
-  sprintId: optionalUuid,
-  estimate: optionalPoints,
-  dueDate: optionalDate,
-});
+export const ticketSchema = z
+  .object({
+    title: trimmed(200),
+    description: optionalText(20_000),
+    type: z.enum(TICKET_TYPES).default("task"),
+    status: z.enum(TICKET_STATUSES).default("todo"),
+    priority: z.enum(TICKET_PRIORITIES).default("none"),
+    assigneeId: optionalUuid,
+    sprintId: optionalUuid,
+    milestoneId: optionalUuid,
+    estimate: optionalPoints,
+    startDate: optionalDate,
+    dueDate: optionalDate,
+  })
+  .refine((v) => !v.startDate || !v.dueDate || v.startDate <= v.dueDate, {
+    path: ["dueDate"],
+    message: "Due date must be on or after the start date",
+  });
 
 export type TicketInput = z.infer<typeof ticketSchema>;
 
@@ -88,9 +96,26 @@ export const ticketFieldSchema = z.discriminatedUnion("field", [
   z.object({ field: z.literal("priority"), value: z.enum(TICKET_PRIORITIES) }),
   z.object({ field: z.literal("assigneeId"), value: optionalUuid }),
   z.object({ field: z.literal("sprintId"), value: optionalUuid }),
+  z.object({ field: z.literal("milestoneId"), value: optionalUuid }),
   z.object({ field: z.literal("estimate"), value: optionalPoints }),
+  z.object({ field: z.literal("startDate"), value: optionalDate }),
   z.object({ field: z.literal("dueDate"), value: optionalDate }),
 ]);
+
+const requiredDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+
+/** Moving or resizing a bar on the Gantt chart. */
+export const scheduleSchema = z
+  .object({ startDate: requiredDate, dueDate: requiredDate })
+  .refine((v) => v.startDate <= v.dueDate, { path: ["dueDate"], message: "Due date must be on or after the start date" });
+
+export const milestoneSchema = z.object({
+  name: trimmed(80),
+  date: requiredDate,
+  description: optionalText(300),
+});
+
+export const swotItemSchema = z.object({ quadrant: z.enum(SWOT_QUADRANTS), body: trimmed(300) });
 
 export type TicketField = z.infer<typeof ticketFieldSchema>["field"];
 

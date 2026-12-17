@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   labels,
+  milestones,
   projects,
   sprints,
   ticketActivity,
@@ -27,7 +28,9 @@ export type NewTicket = {
   priority?: TicketPriority;
   assigneeId?: string | null;
   sprintId?: string | null;
+  milestoneId?: string | null;
   estimate?: number | null;
+  startDate?: string | null;
   dueDate?: string | null;
   externalSource?: string | null;
   externalId?: string | null;
@@ -91,6 +94,13 @@ async function describe(field: TicketField, value: unknown): Promise<string | nu
       .where(eq(sprints.id, String(value)));
     return s?.name ?? null;
   }
+  if (field === "milestoneId") {
+    const [m] = await db
+      .select({ name: milestones.name })
+      .from(milestones)
+      .where(eq(milestones.id, String(value)));
+    return m?.name ?? null;
+  }
   if (field === "description") return "updated";
   return String(value);
 }
@@ -112,8 +122,12 @@ function currentValue(ticket: Ticket, field: TicketField): unknown {
       return ticket.assigneeId;
     case "sprintId":
       return ticket.sprintId;
+    case "milestoneId":
+      return ticket.milestoneId;
     case "estimate":
       return ticket.estimate;
+    case "startDate":
+      return ticket.startDate;
     case "dueDate":
       return ticket.dueDate;
   }
@@ -136,8 +150,12 @@ function patchFor(field: TicketField, value: unknown): Partial<Ticket> {
       return { assigneeId: value as Ticket["assigneeId"] };
     case "sprintId":
       return { sprintId: value as Ticket["sprintId"] };
+    case "milestoneId":
+      return { milestoneId: value as Ticket["milestoneId"] };
     case "estimate":
       return { estimate: value as Ticket["estimate"] };
+    case "startDate":
+      return { startDate: value as Ticket["startDate"] };
     case "dueDate":
       return { dueDate: value as Ticket["dueDate"] };
   }

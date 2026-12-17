@@ -45,6 +45,7 @@ export function TicketSidebar({
   ticket,
   people,
   sprints,
+  milestones,
   labels,
   selectedLabels,
 }: {
@@ -55,11 +56,14 @@ export function TicketSidebar({
     type: TicketType;
     assigneeId: string | null;
     sprintId: string | null;
+    milestoneId: string | null;
     estimate: number | null;
+    startDate: string | null;
     dueDate: string | null;
   };
   people: Option[];
   sprints: Option[];
+  milestones: Option[];
   labels: { id: string; name: string; color: string }[];
   selectedLabels: string[];
 }) {
@@ -129,6 +133,16 @@ export function TicketSidebar({
           ))}
         </Select>
       </Row>
+      <Row label="Milestone">
+        <Select aria-label="Milestone" value={ticket.milestoneId ?? ""} onChange={(e) => select("milestoneId", e.target.value)}>
+          <option value="">No milestone</option>
+          {milestones.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </Select>
+      </Row>
       <Row label="Estimate">
         <Input
           aria-label="Estimate"
@@ -141,11 +155,22 @@ export function TicketSidebar({
           onBlur={(e) => e.target.value !== String(ticket.estimate ?? "") && save("estimate", e.target.value)}
         />
       </Row>
+      <Row label="Start date">
+        <Input
+          aria-label="Start date"
+          type="date"
+          defaultValue={ticket.startDate ?? ""}
+          max={ticket.dueDate ?? undefined}
+          key={`start-${ticket.startDate}`}
+          onChange={(e) => save("startDate", e.target.value)}
+        />
+      </Row>
       <Row label="Due date">
         <Input
           aria-label="Due date"
           type="date"
           defaultValue={ticket.dueDate ?? ""}
+          min={ticket.startDate ?? undefined}
           key={`due-${ticket.dueDate}`}
           onChange={(e) => save("dueDate", e.target.value)}
         />
