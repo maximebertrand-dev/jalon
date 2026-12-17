@@ -16,7 +16,7 @@ Installers produced by CI and attached to every release:
 | OS      | File                                                                                                |
 | ------- | --------------------------------------------------------------------------------------------------- |
 | Windows | `Jalon-Setup-<version>-win-x64.exe` (installer wizard, Start menu & desktop shortcuts, uninstaller) |
-| macOS   | `Jalon-Setup-<version>-mac-arm64.dmg`                                                               |
+| macOS   | `Jalon-Setup-<version>-mac-arm64.dmg` (Apple Silicon), `Jalon-Setup-<version>-mac-x64.dmg` (Intel)  |
 | Linux   | `Jalon-Setup-<version>-linux-x86_64.AppImage`, `.deb`                                               |
 
 ## Uninstalling

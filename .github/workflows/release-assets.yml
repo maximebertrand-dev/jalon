@@ -1,0 +1,104 @@
+name: Rebuild release assets
+
+# Rebuilds files of an existing release from its tag, then refreshes its SHA256SUMS.
+# Use it when a file is missing or broken; the release workflow builds the same files the same way.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, without the leading v (e.g. 0.3.0)
+        required: true
+      macos:
+        description: macOS disk images (.dmg, Apple silicon and Intel)
+        type: boolean
+        default: false
+      offline:
+        description: Offline image archives
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/jalon
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  check:
+    name: Check the release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::invalid version: $VERSION"; exit 1; }
+          gh release view "v$VERSION" -R "${{ github.repository }}" > /dev/null
+
+  macos:
+    name: macOS disk images
+    needs: check
+    if: inputs.macos
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      # Build the tagged source, not main.
+      - uses: actions/checkout@v7
+        with:
+          ref: v${{ inputs.version }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+      - name: Attach to the release
+        run: |
+          ls -l release/*.dmg
+          gh release upload "v$VERSION" release/Jalon-Setup-*.dmg --clobber -R "${{ github.repository }}"
+
+  offline:
+    name: Offline image archives
+    needs: check
+    if: inputs.offline
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - name: Export images
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          .github/scripts/export-offline-images.sh "$IMAGE" "$VERSION"
+          gh release upload "v$VERSION" jalon-image-*.tar.gz --clobber -R "${{ github.repository }}"
+
+  checksums:
+    name: Refresh SHA256SUMS
+    needs: [macos, offline]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: |
+          mkdir assets && cd assets
+          gh release download "v$VERSION" -R "${{ github.repository }}" --skip-existing
+          rm -f SHA256SUMS
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "v$VERSION" SHA256SUMS --clobber -R "${{ github.repository }}"

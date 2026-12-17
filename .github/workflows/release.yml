@@ -123,7 +123,9 @@ jobs:
     if: needs.release-please.outputs.released == 'true'
     strategy:
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # macOS is built on Intel: GitHub's Apple silicon runners are often out of capacity (v0.3.0 was never picked
+        # up). electron-builder cross-builds the arm64 image, so both .dmg files come from this runner.
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
