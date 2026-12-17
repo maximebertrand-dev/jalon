@@ -37,9 +37,14 @@ Notifications (e-mail on assignment/mention) · @mentions · saved views · tick
 Gantt chart (start/due dates, drag to reschedule, sprint lane) · milestones · agile reports (burndown, velocity,
 lead time, throughput, WIP) · SWOT analysis with items turned into tickets.
 
+### v0.5 — single sign-on
+
+OpenID Connect per workspace (Keycloak, Google, Entra ID), required SSO, emergency password access for selected
+admins ([docs/sso.md](sso.md)).
+
 ### Later
 
-Attachments (S3-compatible) · GitHub/GitLab link (PR ↔ ticket) · SSO (OIDC) · ticket dependencies on the Gantt chart.
+Attachments (S3-compatible) · GitHub/GitLab link (PR ↔ ticket) · ticket dependencies on the Gantt chart.
 
 ## Non-goals
 

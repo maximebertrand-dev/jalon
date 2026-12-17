@@ -24,6 +24,7 @@ src/
   components/                  UI kit + ticket visuals (status, priority, type, avatar, labels), Markdown
   lib/
     auth/                      sessions and data access layer (requireOrg / requireRole)
+    sso.ts, sso-policy.ts      OpenID Connect sign-in; account matching and enforcement rules (pure, unit-tested)
     ticket-service.ts          ticket creation (atomic numbering), field updates with history, labels
     vigie.ts                   webhook contract, event → ticket mapping, health fetch
     queries.ts                 read models (board, list, ticket, my work, admin)
@@ -44,4 +45,4 @@ src/
 
 Decisions: [ADR 0002](adr/0002-dynamic-rendering.md) (request-time rendering), [ADR 0003](adr/0003-own-session-auth.md)
 (sessions), [ADR 0004](adr/0004-separate-products.md) (separate product from Vigie), [ADR 0005](adr/0005-planning-views.md)
-(planning views).
+(planning views), [ADR 0006](adr/0006-single-sign-on.md) (single sign-on).

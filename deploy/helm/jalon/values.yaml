@@ -16,10 +16,12 @@ config:
 
 # -- Secret values. Use `existingSecret` to manage them outside Helm (recommended).
 secrets:
-  existingSecret: ""           # must contain DATABASE_URL (and optionally SMTP_URL, METRICS_TOKEN)
+  existingSecret: ""           # must contain DATABASE_URL (and optionally SMTP_URL, METRICS_TOKEN, JALON_SECRET_KEY)
   databaseUrl: ""              # ignored when postgresql.enabled=true
   smtpUrl: ""
   metricsToken: ""
+  # Enables single sign-on (encrypts the providers' client secrets). At least 32 random characters.
+  secretKey: ""
 
 web:
   replicaCount: 2

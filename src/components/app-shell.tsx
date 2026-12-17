@@ -5,6 +5,7 @@ import { Command } from "cmdk";
 import {
   Check,
   ChevronsUpDown,
+  Fingerprint,
   FolderKanban,
   Inbox,
   KeyRound,
@@ -52,6 +53,7 @@ type ShellProps = {
 const SETTINGS_NAV = [
   { href: "/settings", label: "General", icon: Settings },
   { href: "/settings/members", label: "Members", icon: Users },
+  { href: "/settings/sso", label: "Single sign-on", icon: Fingerprint },
   { href: "/settings/api-keys", label: "API keys", icon: KeyRound },
   { href: "/settings/audit-log", label: "Audit log", icon: ScrollText },
 ];

@@ -14,7 +14,7 @@
 | Can be built, mirrored and deployed without any non-EU service (offline archives, own registry) | ✅                                 |
 | Hardened containers, least privilege, Kubernetes-native                                         | ✅                                 |
 | Audit trail, RBAC, data export / reversibility                                                  | ✅ (with gaps below)               |
-| Strong authentication (MFA / SSO)                                                               | ⚠️ planned                         |
+| Strong authentication (MFA / SSO)                                                               | ✅ SSO (OIDC) · ⚠️ MFA planned     |
 | Centralised security logging (SIEM export)                                                      | ⚠️ planned                         |
 | Automated encrypted backups                                                                     | ⚠️ delegated to the provider today |
 
@@ -38,7 +38,7 @@
 | Gap                                                                               | Tracking |
 | --------------------------------------------------------------------------------- | -------- |
 | Multi-factor authentication (TOTP / WebAuthn)                                     | #36      |
-| SSO (OIDC / SAML) with the customer's identity provider                           | #17      |
+| SAML (OIDC single sign-on shipped in v0.5, [docs/sso.md](../sso.md))              | #17      |
 | Audit and security log export (syslog / OpenTelemetry) to a SIEM                  | #37      |
 | Scheduled, encrypted, off-site backups with restore tests                         | #38      |
 | Image signature verifiable without a public transparency log (offline cosign key) | #39      |

@@ -149,7 +149,7 @@ export async function changePasswordAction(_: ActionState, formData: FormData): 
   const parsed = parseForm(passwordChangeSchema, formData);
   if (!parsed.success) return parsed.state;
   const [user] = await db.select().from(users).where(eq(users.id, session.user.id));
-  if (!(await verifyPassword(parsed.data.current, user.passwordHash))) {
+  if (!user.passwordHash || !(await verifyPassword(parsed.data.current, user.passwordHash))) {
     return { fieldErrors: { current: ["Incorrect password"] } };
   }
   await db
