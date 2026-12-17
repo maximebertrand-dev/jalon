@@ -12,6 +12,8 @@
 | `JALON_MIGRATE_ON_START`      | `false`                                       | `web` role runs migrations before starting                                  |
 | `SMTP_URL` / `SMTP_FROM`      | —                                             | Invitation e-mails (logged when unset)                                      |
 | `METRICS_TOKEN`               | —                                             | Bearer token for `/api/metrics`                                             |
+| `JALON_SECRET_KEY`            | —                                             | Enables single sign-on; encrypts provider secrets (≥ 32 chars, keep it)     |
+| `JALON_OIDC_ALLOW_HTTP`       | `false`                                       | Development and tests only: accept an identity provider over plain HTTP     |
 
 Operator endpoints: `GET /api/health` (liveness), `GET /api/ready` (database migrated), `GET /api/metrics` (Prometheus:
 tickets by status, projects, users, Vigie events received).

@@ -36,7 +36,8 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
     name: text("name").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    /** Null for accounts created through single sign-on: they cannot sign in with a password. */
+    passwordHash: text("password_hash"),
     isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
     ...timestamps,
   },
@@ -60,9 +61,57 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: text("role").$type<Role>().notNull().default("member"),
+    /** Break-glass: this admin may still sign in with a password when the workspace enforces SSO. */
+    localLoginAllowed: boolean("local_login_allowed").notNull().default(false),
     ...timestamps,
   },
   (t) => [primaryKey({ columns: [t.organizationId, t.userId] })],
+);
+
+/** OpenID Connect provider of a workspace (Keycloak, Google, Entra ID…). One per workspace. */
+export const ssoConnections = pgTable("sso_connections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .unique()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  issuer: text("issuer").notNull(),
+  clientId: text("client_id").notNull(),
+  /** Encrypted with JALON_SECRET_KEY (AES-256-GCM). */
+  clientSecretEnc: text("client_secret_enc").notNull(),
+  /** E-mail domains allowed to sign in (lowercase, without "@"). */
+  allowedDomains: jsonb("allowed_domains").$type<string[]>().notNull(),
+  /** Role given to people created on their first SSO sign-in. */
+  defaultRole: text("default_role").$type<Role>().notNull().default("member"),
+  enabled: boolean("enabled").notNull().default(true),
+  /** Members must sign in through SSO; passwords stop working for them. */
+  enforced: boolean("enforced").notNull().default(false),
+  /** When enforced, let the admins flagged local_login_allowed keep their password (off by default). */
+  breakGlass: boolean("break_glass").notNull().default(false),
+  ...timestamps,
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Link between a Jalon account and an identity at a provider (issuer + subject, never the e-mail). */
+export const userIdentities = pgTable(
+  "user_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    connectionId: uuid("connection_id")
+      .notNull()
+      .references(() => ssoConnections.id, { onDelete: "cascade" }),
+    issuer: text("issuer").notNull(),
+    subject: text("subject").notNull(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("user_identities_issuer_subject_idx").on(t.issuer, t.subject),
+    index("user_identities_user_idx").on(t.userId),
+  ],
 );
 
 export const sessions = pgTable(
@@ -336,6 +385,7 @@ export const integrations = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type Organization = typeof organizations.$inferSelect;
+export type SsoConnection = typeof ssoConnections.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Ticket = typeof tickets.$inferSelect;
 export type Sprint = typeof sprints.$inferSelect;

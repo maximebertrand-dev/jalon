@@ -33,6 +33,7 @@ through public, versioned contracts (see [docs/integrations/vigie.md](docs/integ
 | 📅 **Gantt**             | Timeline of dated work and sprints, milestones, drag or arrow keys to reschedule                                    |
 | 📈 **Agile**             | Sprint burndown, velocity, lead time, throughput and work in progress                                               |
 | 🧭 **SWOT**              | Strengths, weaknesses, opportunities and threats per project; turn an item into a ticket                            |
+| 🔐 **Single sign-on**    | OpenID Connect per workspace (Keycloak, Google, Entra ID), required SSO, emergency admin access                     |
 | 💬 **Collaboration**     | Markdown comments and a full change history on one timeline, "My work" inbox                                        |
 | 📡 **Vigie integration** | Inbound webhook → incident tickets (deduplicated), comments on updates, auto-close on recovery, live service health |
 | 🔑 **API**               | REST API with API keys, Prometheus metrics, health/readiness probes                                                 |

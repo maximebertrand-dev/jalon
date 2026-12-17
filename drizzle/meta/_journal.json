@@ -15,6 +15,13 @@
       "when": 1797498605758,
       "tag": "0001_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797520446958,
+      "tag": "0002_sso",
+      "breakpoints": true
     }
   ]
 }

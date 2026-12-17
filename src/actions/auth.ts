@@ -10,19 +10,17 @@ import { getUserOrganizations, requireUser } from "@/lib/auth/dal";
 import { createSession, destroySession, getSession, setActiveOrganization } from "@/lib/auth/session";
 import { hashPassword, sha256, verifyPassword } from "@/lib/crypto";
 import { db } from "@/lib/db";
-import { invitations, memberships, users } from "@/lib/db/schema";
+import { invitations, memberships, ssoConnections, users } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { countUsers, createOrganizationFor, findUserByEmail } from "@/lib/organizations";
 import { rateLimit } from "@/lib/rate-limit";
-import { loginSchema, passwordSchema, signupSchema } from "@/lib/validation";
+import { findConnectionsForEmail } from "@/lib/sso";
+import { passwordLoginAllowed, safeNext, SSO_ERRORS } from "@/lib/sso-policy";
+import { emailSchema, loginSchema, passwordSchema, signupSchema } from "@/lib/validation";
 
 async function clientIp() {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? "local";
-}
-
-function safeNext(next: string | undefined) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }
 
 export async function loginAction(_: ActionState, formData: FormData): Promise<ActionState> {
@@ -41,10 +39,51 @@ export async function loginAction(_: ActionState, formData: FormData): Promise<A
   );
   if (!user || !valid) return { error: "Invalid email or password." };
 
+  // Workspaces that enforce single sign-on refuse passwords, except break-glass admins.
+  const policies = await db
+    .select({
+      role: memberships.role,
+      localLoginAllowed: memberships.localLoginAllowed,
+      enabled: ssoConnections.enabled,
+      enforced: ssoConnections.enforced,
+      breakGlass: ssoConnections.breakGlass,
+    })
+    .from(memberships)
+    .leftJoin(ssoConnections, eq(ssoConnections.organizationId, memberships.organizationId))
+    .where(eq(memberships.userId, user.id));
+  const allowed = passwordLoginAllowed(
+    policies.map((p) => ({
+      role: p.role,
+      localLoginAllowed: p.localLoginAllowed,
+      sso: p.enabled === null ? null : { enabled: p.enabled, enforced: p.enforced!, breakGlass: p.breakGlass! },
+    })),
+  );
+  if (!allowed) {
+    await audit({ organizationId: null, actorId: user.id, action: "user.login.password-refused" });
+    return { error: SSO_ERRORS["password-disabled"] };
+  }
+
   const orgs = await getUserOrganizations(user.id);
   await createSession(user.id, orgs[0]?.id ?? null);
   await audit({ organizationId: orgs[0]?.id ?? null, actorId: user.id, action: "user.login" });
   redirect(safeNext(next));
+}
+
+const ssoSchema = z.object({ email: emailSchema, next: z.string().optional() });
+
+/** "Sign in with SSO": finds the workspace whose identity provider handles this e-mail domain. */
+export async function ssoSignInAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  if (!env.ssoAvailable) return { error: SSO_ERRORS.unavailable };
+  const parsed = parseForm(ssoSchema, formData);
+  if (!parsed.success) return parsed.state;
+  if (!rateLimit(`sso:${await clientIp()}`, 30, 15 * 60_000)) {
+    return { error: "Too many attempts. Please wait a few minutes and try again." };
+  }
+  const connections = await findConnectionsForEmail(parsed.data.email);
+  if (connections.length === 0) return { error: SSO_ERRORS["no-connection"] };
+  if (connections.length > 1) return { error: SSO_ERRORS.ambiguous };
+  const params = new URLSearchParams({ c: connections[0].id, next: safeNext(parsed.data.next) });
+  redirect(`/api/auth/oidc/start?${params}`);
 }
 
 export async function signupAction(_: ActionState, formData: FormData): Promise<ActionState> {

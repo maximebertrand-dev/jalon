@@ -48,12 +48,20 @@ jobs:
       JALON_EDITION: saas
       JALON_PUBLIC_URL: http://localhost:3000
       E2E_BASE_URL: http://localhost:3000
+      # Single sign-on against the Keycloak started below (plain HTTP on localhost, tests only).
+      JALON_SECRET_KEY: e2e-secret-key-of-at-least-32-characters
+      JALON_OIDC_ALLOW_HTTP: "true"
+      JALON_BLOCK_PRIVATE_TARGETS: "false"
+      E2E_KEYCLOAK_URL: http://localhost:8080
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Start Keycloak (test realm)
+        run: |
+          docker run -d --name keycloak -p 8080:8080             -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin             -v "$GITHUB_WORKSPACE/e2e/keycloak:/opt/keycloak/data/import:ro"             quay.io/keycloak/keycloak:26.8.3 start-dev --import-realm
       - run: npm ci
       - run: npm run build
       - run: node dist/scripts/migrate.js
@@ -62,6 +70,10 @@ jobs:
           nohup npm run start > web.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/ready && exit 0; sleep 1; done
           cat web.log; exit 1
+      - name: Wait for Keycloak
+        run: |
+          for i in $(seq 1 90); do curl -sf http://localhost:8080/realms/acme/.well-known/openid-configuration >/dev/null && exit 0; sleep 2; done
+          docker logs keycloak | tail -50; exit 1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: Logs
