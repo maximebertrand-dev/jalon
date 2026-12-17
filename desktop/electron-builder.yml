@@ -10,6 +10,12 @@ files:
   - build/icon.png
   - package.json
 artifactName: Jalon-Setup-${version}-${os}-${arch}.${ext}
+# Where releases live. Builds always run with --publish never (CI attaches the files itself), but electron-builder
+# needs this to write update metadata: without it, a build from a tag checkout crashes ("reading 'channel'").
+publish:
+  provider: github
+  owner: maximebertrand-dev
+  repo: jalon
 
 win:
   target: [{ target: nsis, arch: [x64] }]
