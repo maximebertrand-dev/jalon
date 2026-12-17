@@ -27,6 +27,7 @@ export function NewTicketForm({
   projectId,
   people,
   sprints,
+  milestones = [],
   labels,
   defaultStatus = "todo",
   defaultSprintId,
@@ -34,6 +35,7 @@ export function NewTicketForm({
   projectId: string;
   people: Option[];
   sprints: Option[];
+  milestones?: Option[];
   labels: { id: string; name: string; color: string }[];
   defaultStatus?: TicketStatus;
   defaultSprintId?: string | null;
@@ -96,8 +98,21 @@ export function NewTicketForm({
                 ))}
               </Select>
             </Field>
+            {milestones.length > 0 && (
+              <Field label="Milestone" htmlFor="milestoneId">
+                <Select id="milestoneId" name="milestoneId" defaultValue="">
+                  <option value="">No milestone</option>
+                  {milestones.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            <FormField name="estimate" label="Estimate" type="number" min={0} max={100} placeholder="pts" />
             <div className="grid grid-cols-2 gap-3">
-              <FormField name="estimate" label="Estimate" type="number" min={0} max={100} placeholder="pts" />
+              <FormField name="startDate" label="Start date" type="date" />
               <FormField name="dueDate" label="Due date" type="date" />
             </div>
             {labels.length > 0 && (

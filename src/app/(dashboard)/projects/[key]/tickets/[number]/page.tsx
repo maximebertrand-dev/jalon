@@ -9,6 +9,7 @@ import { Avatar, TicketKey, TypeIcon } from "@/components/tickets";
 import { Card, CardBody } from "@/components/ui/primitives";
 import { hasRole } from "@/lib/auth/dal";
 import { requireProject } from "@/lib/project-context";
+import { listMilestones } from "@/lib/planning-queries";
 import { getTicket, listLabels, listOrgPeople, listSprints } from "@/lib/queries";
 import { PRIORITY_META, STATUS_META, TYPE_META } from "@/lib/tickets";
 import { formatDateTime, timeAgo } from "@/lib/utils";
@@ -54,8 +55,12 @@ function describeActivity(field: string, from: string | null, to: string | null)
       return `renamed to “${to}”`;
     case "estimate":
       return to ? `estimated ${to} points` : "removed the estimate";
+    case "startDate":
+      return to ? `set start date to ${to}` : "removed the start date";
     case "dueDate":
       return to ? `set due date to ${to}` : "removed the due date";
+    case "milestoneId":
+      return to ? `linked to milestone ${to}` : "removed the milestone";
     default:
       return `updated ${field}`;
   }
@@ -64,10 +69,11 @@ function describeActivity(field: string, from: string | null, to: string | null)
 export default async function TicketPage({ params }: Params) {
   const { ctx, data } = await load(params);
   const { ticket, project } = data;
-  const [people, sprints, labels] = await Promise.all([
+  const [people, sprints, labels, milestones] = await Promise.all([
     listOrgPeople(ctx.org.id),
     listSprints(project.id),
     listLabels(project.id),
+    listMilestones(project.id),
   ]);
 
   // One chronological stream of comments and changes.
@@ -168,6 +174,7 @@ export default async function TicketPage({ params }: Params) {
                 ticket={ticket}
                 people={people}
                 sprints={sprints.filter((s) => s.status !== "completed" || s.id === ticket.sprintId)}
+                milestones={milestones.map(({ milestone }) => milestone)}
                 labels={labels}
                 selectedLabels={data.labelIds}
               />

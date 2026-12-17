@@ -6,15 +6,17 @@ import { redirect } from "next/navigation";
 import { parseForm, type ActionState } from "@/lib/action";
 import { requireOrg, requireRole, type OrgContext } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
-import { comments, memberships, projects, sprints, tickets, type TicketStatus } from "@/lib/db/schema";
+import { comments, memberships, milestones, projects, sprints, tickets, type TicketStatus } from "@/lib/db/schema";
 import { getOwnedTicket } from "@/lib/queries";
 import { createTicket, setTicketLabels, updateTicketField } from "@/lib/ticket-service";
 import { TICKET_STATUSES } from "@/lib/tickets";
 import { isUuid } from "@/lib/utils";
-import { commentSchema, ticketFieldSchema, ticketSchema } from "@/lib/validation";
+import { commentSchema, scheduleSchema, ticketFieldSchema, ticketSchema } from "@/lib/validation";
 
-/** Rejects assignees and sprints that don't belong to the same organization / project. */
-async function validateRefs(ctx: OrgContext, projectId: string, refs: { assigneeId?: string | null; sprintId?: string | null }) {
+type Refs = { assigneeId?: string | null; sprintId?: string | null; milestoneId?: string | null };
+
+/** Rejects assignees, sprints and milestones that don't belong to the same organization / project. */
+async function validateRefs(ctx: OrgContext, projectId: string, refs: Refs) {
   if (refs.assigneeId) {
     const [m] = await db
       .select({ id: memberships.userId })
@@ -28,6 +30,13 @@ async function validateRefs(ctx: OrgContext, projectId: string, refs: { assignee
       .from(sprints)
       .where(and(eq(sprints.id, refs.sprintId), eq(sprints.projectId, projectId)));
     if (!s) return "Sprint does not belong to this project.";
+  }
+  if (refs.milestoneId) {
+    const [m] = await db
+      .select({ id: milestones.id })
+      .from(milestones)
+      .where(and(eq(milestones.id, refs.milestoneId), eq(milestones.projectId, projectId)));
+    if (!m) return "Milestone does not belong to this project.";
   }
   return null;
 }
@@ -63,10 +72,19 @@ export async function updateTicketFieldAction(ticketId: string, field: string, v
   if (!owned) return { error: "Ticket not found." };
   const parsed = ticketFieldSchema.safeParse({ field, value });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid value" };
-  if (parsed.data.field === "assigneeId" || parsed.data.field === "sprintId") {
-    const refs = parsed.data.field === "assigneeId" ? { assigneeId: parsed.data.value } : { sprintId: parsed.data.value };
+  const { field: f, value: v } = parsed.data;
+  if (f === "assigneeId" || f === "sprintId" || f === "milestoneId") {
+    const refs: Refs = f === "assigneeId" ? { assigneeId: v } : f === "sprintId" ? { sprintId: v } : { milestoneId: v };
     const invalid = await validateRefs(ctx, owned.ticket.projectId, refs);
     if (invalid) return { error: invalid };
+  }
+  // Keep start <= due when only one side changes.
+  const start = f === "startDate" ? v : owned.ticket.startDate;
+  const due = f === "dueDate" ? v : owned.ticket.dueDate;
+  if ((f === "startDate" || f === "dueDate") && start && due && start > due) {
+    return {
+      error: f === "startDate" ? "Start date must be on or before the due date." : "Due date must be on or after the start date.",
+    };
   }
   await updateTicketField(owned.ticket, parsed.data.field, parsed.data.value, { id: ctx.user.id });
   revalidatePath(`/projects/${owned.projectKey}`, "layout");
@@ -78,6 +96,20 @@ export async function setTicketLabelsAction(ticketId: string, labelIds: string[]
   const owned = await getOwnedTicket(ctx.org.id, ticketId);
   if (!owned) return { error: "Ticket not found." };
   await setTicketLabels(owned.ticket, labelIds.filter(isUuid), { id: ctx.user.id });
+  revalidatePath(`/projects/${owned.projectKey}`, "layout");
+  return { ok: true };
+}
+
+/** Gantt drag & drop: new start and due dates in one call, each change kept in the history. */
+export async function scheduleTicketAction(ticketId: string, startDate: string, dueDate: string): Promise<ActionState> {
+  const ctx = await requireRole("member");
+  const owned = await getOwnedTicket(ctx.org.id, ticketId);
+  if (!owned) return { error: "Ticket not found." };
+  const parsed = scheduleSchema.safeParse({ startDate, dueDate });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid dates" };
+  const actor = { id: ctx.user.id };
+  await updateTicketField(owned.ticket, "startDate", parsed.data.startDate, actor);
+  await updateTicketField({ ...owned.ticket, startDate: parsed.data.startDate }, "dueDate", parsed.data.dueDate, actor);
   revalidatePath(`/projects/${owned.projectKey}`, "layout");
   return { ok: true };
 }

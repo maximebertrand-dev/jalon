@@ -29,6 +29,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/v1/tickets/[
       assignee: data.assigneeName,
       reporter: data.reporterName,
       estimate: t.estimate,
+      startDate: t.startDate,
       dueDate: t.dueDate,
       external: t.externalSource ? { source: t.externalSource, id: t.externalId, url: t.externalUrl } : null,
       createdAt: t.createdAt,
@@ -48,13 +49,22 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/v1/tickets
   if (error) return error;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object") return apiError(400, "invalid_json", "Request body must be a JSON object.");
-  const allowed = ["title", "description", "type", "status", "priority", "estimate", "dueDate"];
+  const allowed = ["title", "description", "type", "status", "priority", "estimate", "startDate", "dueDate"];
   const updates = [];
   for (const [field, value] of Object.entries(body)) {
     if (!allowed.includes(field)) return apiError(422, "unsupported_field", `Field "${field}" cannot be updated via the API.`);
     const parsed = ticketFieldSchema.safeParse({ field, value: value === null ? "" : String(value) });
     if (!parsed.success) return apiError(422, "validation_failed", `Invalid value for "${field}".`, parsed.error.issues);
     updates.push(parsed.data);
+  }
+  const start =
+    updates.find((u) => u.field === "startDate")?.value ??
+    (updates.some((u) => u.field === "startDate") ? null : data.ticket.startDate);
+  const due =
+    updates.find((u) => u.field === "dueDate")?.value ??
+    (updates.some((u) => u.field === "dueDate") ? null : data.ticket.dueDate);
+  if (typeof start === "string" && typeof due === "string" && start > due) {
+    return apiError(422, "validation_failed", "`startDate` must be on or before `dueDate`.");
   }
   let current = data.ticket;
   for (const u of updates) {

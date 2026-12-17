@@ -6,13 +6,13 @@ Create a key in **Settings → API keys** and send it as a Bearer token.
 export JALON_URL=https://projects.example.com JALON_API_KEY=jl_…
 ```
 
-| Method & path                                                                              | Description                                                                                                            |
-| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/projects`                                                                     | Projects with open/done counts                                                                                         |
-| `GET /api/v1/tickets?project=WEB&status=todo,in_progress&priority=urgent&type=bug&q=login` | List tickets                                                                                                           |
-| `POST /api/v1/tickets`                                                                     | Create: `{ "project": "WEB", "title": "…", "description?", "type?", "status?", "priority?", "estimate?", "dueDate?" }` |
-| `GET /api/v1/tickets/WEB-42`                                                               | Ticket with comments                                                                                                   |
-| `PATCH /api/v1/tickets/WEB-42`                                                             | Update `title`, `description`, `type`, `status`, `priority`, `estimate`, `dueDate`                                     |
+| Method & path                                                                              | Description                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/projects`                                                                     | Projects with open/done counts                                                                                                       |
+| `GET /api/v1/tickets?project=WEB&status=todo,in_progress&priority=urgent&type=bug&q=login` | List tickets                                                                                                                         |
+| `POST /api/v1/tickets`                                                                     | Create: `{ "project": "WEB", "title": "…", "description?", "type?", "status?", "priority?", "estimate?", "startDate?", "dueDate?" }` |
+| `GET /api/v1/tickets/WEB-42`                                                               | Ticket with comments                                                                                                                 |
+| `PATCH /api/v1/tickets/WEB-42`                                                             | Update `title`, `description`, `type`, `status`, `priority`, `estimate`, `startDate`, `dueDate`                                      |
 
 ```bash
 curl -X POST -H "Authorization: Bearer $JALON_API_KEY" -H "content-type: application/json" \

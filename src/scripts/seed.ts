@@ -1,12 +1,26 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { db, pool } from "@/lib/db";
-import { comments, labels, memberships, organizations, projects, sprints, ticketLabels, users } from "@/lib/db/schema";
+import {
+  comments,
+  labels,
+  memberships,
+  milestones,
+  organizations,
+  projects,
+  sprints,
+  swotItems,
+  ticketLabels,
+  tickets as ticketTable,
+  users,
+} from "@/lib/db/schema";
 import { hashPassword } from "@/lib/crypto";
 import { createTicket } from "@/lib/ticket-service";
 import type { TicketPriority, TicketStatus, TicketType } from "@/lib/db/schema";
 
-/** Creates a demo workspace with two projects, a sprint and realistic tickets: `npm run db:seed`. */
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+/** Creates a demo workspace with two projects, sprints, milestones, a SWOT and realistic tickets: `npm run db:seed`. */
 async function main() {
   const email = process.env.SEED_EMAIL ?? "demo@jalon.dev";
   const password = process.env.SEED_PASSWORD ?? "demo-password";
@@ -72,6 +86,65 @@ async function main() {
       })
       .returning();
     await db.insert(sprints).values({ projectId: project.id, name: "Sprint 2", status: "planned" });
+    const [beta, launch] = await db
+      .insert(milestones)
+      .values([
+        { projectId: project.id, name: "Private beta", date: day(12), description: "First customers onboarded." },
+        { projectId: project.id, name: "Public launch", date: day(30), description: "Pricing page live, sign-up open." },
+      ])
+      .returning();
+
+    // Two finished sprints, so the agile reports show a velocity.
+    for (const [n, points, from] of [
+      [-1, [5, 3, 8], -32],
+      [0, [8, 5, 2, 3], -18],
+    ] as const) {
+      const [past] = await db
+        .insert(sprints)
+        .values({
+          projectId: project.id,
+          name: `Sprint ${n}`,
+          status: "completed",
+          startDate: day(from),
+          endDate: day(from + 13),
+          completedAt: new Date(Date.now() + (from + 13) * 86_400_000),
+        })
+        .returning();
+      for (const [j, estimate] of points.entries()) {
+        const done = await createTicket(
+          { projectId: project.id, title: `Sprint ${n} deliverable ${j + 1}`, status: "done", estimate, sprintId: past.id },
+          { id: demo.id },
+        );
+        await db
+          .update(ticketTable)
+          .set({
+            createdAt: new Date(Date.now() + (from - 2 + j) * 86_400_000),
+            completedAt: new Date(Date.now() + (from + 3 + j * 3) * 86_400_000),
+          })
+          .where(eq(ticketTable.id, done.id));
+      }
+    }
+
+    await db.insert(swotItems).values(
+      (
+        [
+          ["strength", "Small, senior team that ships every week"],
+          ["strength", "Self-hosted option that customers ask for"],
+          ["weakness", "Onboarding takes too many steps"],
+          ["weakness", "No automated performance tests"],
+          ["opportunity", "Teams leaving heavyweight tools"],
+          ["opportunity", "Sovereign hosting requirements in public tenders"],
+          ["threat", "A competitor launching a free tier"],
+          ["threat", "Key-person dependency on the API"],
+        ] as const
+      ).map(([quadrant, body], i) => ({
+        projectId: project.id,
+        quadrant,
+        body,
+        sortOrder: (i + 1) * 1000,
+        createdById: demo.id,
+      })),
+    );
 
     const tickets: [string, TicketType, TicketStatus, TicketPriority, number | null][] = [
       ["Redesign onboarding checklist", "story", "in_progress", "high", 5],
@@ -95,10 +168,23 @@ async function main() {
           sprintId: status === "backlog" ? null : sprint.id,
           assigneeId: people[i % people.length].id,
           description: `## Context\n\n${title} — demo ticket.\n\n## Acceptance criteria\n\n- [ ] Implemented\n- [ ] Reviewed\n- [ ] Released`,
-          dueDate: i === 1 ? new Date(Date.now() - 86_400_000).toISOString().slice(0, 10) : null,
+          // Dated work for the Gantt chart; the rest follows its sprint.
+          startDate: i < 5 ? day(i * 2 - 4) : null,
+          dueDate: i === 1 ? day(-1) : i < 5 ? day(i * 2 - 4 + (estimate ?? 1)) : null,
+          milestoneId: i < 3 ? beta.id : i < 5 ? launch.id : null,
         },
         { id: demo.id },
       );
+      if (status === "done") {
+        // Finished during the sprint, so its burndown goes down.
+        await db
+          .update(ticketTable)
+          .set({
+            createdAt: new Date(Date.now() - (i + 2) * 86_400_000),
+            completedAt: new Date(Date.now() - (i - 3) * 86_400_000),
+          })
+          .where(eq(ticketTable.id, ticket.id));
+      }
       await db.insert(ticketLabels).values({ ticketId: ticket.id, labelId: projectLabels[i % projectLabels.length].id });
       if (i < 3) {
         await db
