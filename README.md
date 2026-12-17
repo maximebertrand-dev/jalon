@@ -46,6 +46,7 @@ Download the installer from [Releases](https://github.com/maximebertrand-dev/jal
 | ------------------------- | ------------------------------------------------------- |
 | **Windows**               | `Jalon-Setup-<version>-win-x64.exe`                     |
 | **macOS** (Apple Silicon) | `Jalon-Setup-<version>-mac-arm64.dmg`                   |
+| **macOS** (Intel)         | `Jalon-Setup-<version>-mac-x64.dmg`                     |
 | **Linux**                 | `Jalon-Setup-<version>-linux-x86_64.AppImage` or `.deb` |
 
 The **Jalon** app checks (or installs) Docker/Podman, asks a few questions, starts Jalon and opens it in your browser.
