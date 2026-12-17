@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/maximebertrand-dev/jalon/compare/v0.3.0...v0.4.0) (2026-12-17)
+
+
+### ✨ Features
+
+* **web:** Gantt chart, milestones, agile reports and SWOT ([#52](https://github.com/maximebertrand-dev/jalon/issues/52)) ([ebec0e5](https://github.com/maximebertrand-dev/jalon/commit/ebec0e556e5cf52cb63860a2ea85ef5bf33c7cf0))
+
+
+### 🐛 Bug fixes
+
+* **release:** build the macOS disk images on Intel runners, for both architectures ([#49](https://github.com/maximebertrand-dev/jalon/issues/49)) ([fd10a70](https://github.com/maximebertrand-dev/jalon/commit/fd10a700b4611f2123a09bf5b648e7858b2b56ab))
+* **release:** declare the GitHub repository in the desktop packaging settings ([#51](https://github.com/maximebertrand-dev/jalon/issues/51)) ([ab333a2](https://github.com/maximebertrand-dev/jalon/commit/ab333a2e4f77d5d1b36c1df294a00791cb3d77e4))
+* **release:** export a valid arm64 offline archive ([#47](https://github.com/maximebertrand-dev/jalon/issues/47)) ([9d1dd87](https://github.com/maximebertrand-dev/jalon/commit/9d1dd87325e11bb2943f435c0c9918752baaecb2))
+* **release:** rebuild the macOS disk images with the release packaging settings ([#50](https://github.com/maximebertrand-dev/jalon/issues/50)) ([fad8a96](https://github.com/maximebertrand-dev/jalon/commit/fad8a96604cf9718856ad60f00102f060febf564))
+
 ## [0.3.0](https://github.com/maximebertrand-dev/jalon/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 
