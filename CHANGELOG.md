@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/maximebertrand-dev/jalon/compare/v0.5.0...v0.5.1) (2026-12-18)
+
+
+### 🐛 Bug fixes
+
+* **release:** publish checksums even when an optional build is missing ([#55](https://github.com/maximebertrand-dev/jalon/issues/55)) ([3a71396](https://github.com/maximebertrand-dev/jalon/commit/3a713964c4d483d720f8ea5030817575dc4c8a86))
+
 ## [0.5.0](https://github.com/maximebertrand-dev/jalon/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 
