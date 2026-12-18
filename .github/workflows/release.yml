@@ -202,7 +202,9 @@ jobs:
   checksums:
     name: Checksums
     needs: [release-please, chart, installer, desktop, offline]
-    if: needs.release-please.outputs.released == 'true'
+    # Publish checksums and the verification note even when an optional build is missing (GitHub's Apple silicon
+    # runners are often out of capacity). A file attached later is added by the "Rebuild release assets" workflow.
+    if: ${{ !cancelled() && needs.release-please.outputs.released == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
